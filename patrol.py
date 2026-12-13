@@ -10,6 +10,7 @@
       python patrol.py --test     只送一則測試訊息到 Telegram
       python patrol.py --dry-run  巡邏但不送 Telegram、不寫入 state.json
 """
+import html
 import json
 import os
 import sys
@@ -21,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(HERE, "config.json")
 STATE_PATH = os.path.join(HERE, "state.json")
 REPORT_PATH = os.path.join(HERE, "latest.md")
+HTML_PATH = os.path.join(HERE, "index.html")
 TW_TZ = timezone(timedelta(hours=8))
 WEEKDAYS = "一二三四五六日"
 DEBUG = os.environ.get("PATROL_DEBUG") == "1" or "--debug" in sys.argv
@@ -277,6 +279,60 @@ def write_report(cfg, best_all, messages):
         fp.write("\n".join(lines) + "\n")
 
 
+def write_html(cfg, best_all, messages):
+    esc = html.escape
+    now = datetime.now(TW_TZ).strftime("%Y/%m/%d %H:%M")
+    origin_name = {"TPE": "桃園", "KHH": "高雄"}
+    cards = []
+    for c in sorted(best_all, key=lambda c: c["price"] - c["max_price"]):
+        ok = c["price"] <= c["max_price"]
+        diff = c["price"] - c["max_price"]
+        status = "低於門檻" if ok else f"差 NT${diff:,}"
+        bag = f"＋行李 {c['bag']:,}" if c["bag"] else "含託運"
+        link = f'<a href="{esc(c["link"])}" target="_blank" rel="noopener">看票 →</a>' if c["link"] else ""
+        cards.append(f"""<div class="card{' ok' if ok else ''}">
+  <div class="top"><span class="route">{esc(origin_name.get(c['origin'], c['origin']))} → {esc(c['dest_name'])}</span><span class="tag">{esc(status)}</span></div>
+  <div class="price">NT${c['price']:,}<small> / 每人來回</small></div>
+  <div class="meta">票價 {c['fare']:,}{esc(bag)}・門檻 {c['max_price']:,}</div>
+  <div class="meta">{esc(fmt_date(c['dep']))} {esc(c['dep_time'])} 去 ・ {esc(fmt_date(c['ret']))} {esc(c['ret_time'])} 回 ・ {c['nights']} 晚 ・ {esc(c['airline'])}</div>
+  <div class="link">{link}</div>
+</div>""")
+    if not cards:
+        cards.append('<p class="empty">今天沒有符合條件的航班資料。</p>')
+    notes = "".join(f"<pre>{esc(m)}</pre>" for m in messages) or '<p class="empty">今天沒有新通知。</p>'
+    page = f"""<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日韓便宜機票巡邏總覽</title>
+<style>
+:root{{--bg:#f6f7f9;--fg:#1d2330;--mut:#667085;--card:#fff;--line:#e4e7ec;--ok:#0f7b4b;--okbg:#e7f6ee;--acc:#2563eb}}
+@media (prefers-color-scheme:dark){{:root{{--bg:#0f1218;--fg:#e8eaf0;--mut:#98a2b3;--card:#181c24;--line:#2a303c;--ok:#4ade80;--okbg:#12301f;--acc:#7aa2ff}}}}
+*{{box-sizing:border-box}}body{{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif;background:var(--bg);color:var(--fg)}}
+main{{max-width:900px;margin:0 auto;padding:24px 16px 48px}}h1{{font-size:1.5rem;margin:0 0 4px}}h2{{font-size:1.1rem;margin:32px 0 12px}}
+.sub{{color:var(--mut);font-size:.9rem;line-height:1.6}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}}
+.card{{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}}
+.card.ok{{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}}
+.top{{display:flex;justify-content:space-between;align-items:center;gap:8px}}.route{{font-weight:600}}
+.tag{{font-size:.75rem;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--mut);white-space:nowrap}}
+.ok .tag{{background:var(--okbg);color:var(--ok)}}
+.price{{font-size:1.5rem;font-weight:700;margin:8px 0 4px;font-variant-numeric:tabular-nums}}.price small{{font-size:.75rem;font-weight:400;color:var(--mut)}}
+.meta{{color:var(--mut);font-size:.82rem;line-height:1.6}}.link{{margin-top:6px}}a{{color:var(--acc);text-decoration:none}}
+pre{{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;white-space:pre-wrap;font-family:inherit;font-size:.9rem}}
+.empty{{color:var(--mut)}}
+</style></head><body><main>
+<h1>✈️ 日韓便宜機票巡邏總覽</h1>
+<div class="sub">更新時間：{now}（台灣時間）<br>條件：直飛、平日去回、4~5 晚、避開紅眼班機、含 23kg 行李估算。價格為每人來回新臺幣，來源為快取資料，訂票前請再確認。</div>
+<h2>各航線目前最低價</h2>
+<div class="grid">{''.join(cards)}</div>
+<h2>今天的通知</h2>
+{notes}
+</main></body></html>
+"""
+    with open(HTML_PATH, "w", encoding="utf-8") as fp:
+        fp.write(page)
+
+
 def load_json(path, default):
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
@@ -332,6 +388,7 @@ def main():
 
     if not dry:
         write_report(cfg, best_all, messages)
+        write_html(cfg, best_all, messages)
     if not messages:
         print("今天沒有新的便宜機票")
         return
