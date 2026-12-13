@@ -128,7 +128,11 @@ def scan_travelpayouts(cfg, token):
                         continue
                     price = int(item["price"])
                     airline = item.get("airline", "")
-                    bag = bag_fee(cfg, airline)
+                    link = item.get("link") or ""
+                    # airline 欄位有時是代售航空，實際承運航空在連結的 t= 參數開頭
+                    q = urllib.parse.parse_qs(urllib.parse.urlparse(link).query)
+                    carrier = (q.get("t") or [""])[0][:2] or airline
+                    bag = max(bag_fee(cfg, airline), bag_fee(cfg, carrier))
                     candidates.append({
                         "origin": origin,
                         "dest": dest_code,
@@ -142,8 +146,8 @@ def scan_travelpayouts(cfg, token):
                         "bag": bag,
                         "price": price + bag,  # 含行李每人來回
                         "max_price": dest["max_price"],
-                        "airline": airline,
-                        "link": "https://www.aviasales.com/search/" + item["link"].lstrip("/") if item.get("link") else "",
+                        "airline": carrier,
+                        "link": ("https://www.aviasales.com" + link) if link.startswith("/") else link,
                     })
     candidates.sort(key=lambda c: c["price"])
     return candidates

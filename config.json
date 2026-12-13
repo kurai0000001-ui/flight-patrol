@@ -15,7 +15,7 @@
   "no_redeye": {"earliest_hour": 6, "latest_hour": 22},
   "baggage": {
     "note": "每人來回加購 23kg 以上託運行李的估算費用；廉航票價不含託運，傳統航空通常已含",
-    "lcc_airlines": ["IT", "MM", "TR", "GK", "JQ", "3K", "7C", "LJ", "TW", "BX", "ZE", "RS", "UO", "HB", "D7", "FD", "5J", "VJ", "AK"],
+    "lcc_airlines": ["IT", "MM", "TR", "GK", "JQ", "3K", "7C", "LJ", "TW", "BX", "ZE", "RS", "UO", "HB", "D7", "FD", "5J", "VJ", "AK", "VZ", "SL", "OD", "Z2", "DJ", "LJ"],
     "lcc_fee": 2400,
     "other_fee": 0
   },
