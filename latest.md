@@ -1,6 +1,6 @@
 # ✈️ 日韓便宜機票巡邏總覽
 
-更新時間：2026/12/13 17:07（台灣時間）
+更新時間：2026/12/13 17:13（台灣時間）
 
 條件：直飛、平日去回、4~5 晚、避開紅眼班機、含 23kg 行李估算。價格為每人來回新臺幣，來源為 Travelpayouts 快取，訂票前請再確認。
 
@@ -8,15 +8,31 @@
 
 | 出發 | 目的地 | 日期與起飛時間 | 航空 | 票價 | 行李 | 含行李 | 門檻 | 狀態 | 連結 |
 |---|---|---|---|---|---|---|---|---|---|
-| 高雄 | 沖繩 | 12/31(四) 11:10 ~ 1/4(一) 10:30 | IT | 7,923 | 2,400 | **10,323** | 8,000 | — | [看票](https://www.aviasales.com/search/KHH3112OKA04011?t=IT17987154001798725000000100KHHOKA17990586001799061600000110OKAKHH_24a1a0bab85637a9ebde5ed95fe2954d_19878&search_date=06122026&expected_price_uuid=01a24c2e-df0b-8040-2e95-78593af673a2&static_fare_key=TY%7CP0%7CH1%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=bC8EP1sFnQ4vG_M3cm12OQ&expected_price_source=share&expected_price_currency=twd&expected_price=7923) |
+| 高雄 | 首爾 | 4/21(三) 16:10 ~ 4/26(一) 13:05 | TW | 6,395 | 2,400 | **8,795** | 9,000 | ✅ 低於門檻 | [看票](https://www.aviasales.com/search/KHH2104SEL26041?t=TW18083238001808338200000180KHHICN18087447001808752200000185ICNKHH_34b09cf82eea9a06dad405032b9892a6_16131&search_date=07122026&expected_price_uuid=01a25127-76dc-8040-27c8-1afa9b056f45&static_fare_key=TY%7CP1_JW%7CH0%7CL1_1_15%7CCH0%7CR0%7CTBC1&itinerary_key=UWMyyZX9MMmnuoVwNUEfAw&expected_price_source=share&expected_price_currency=twd&expected_price=6395) |
+| 高雄 | 沖繩 | 12/31(四) 17:30 ~ 1/4(一) 10:30 | IT | 8,232 | 2,400 | **10,632** | 8,000 | — | [看票](https://www.aviasales.com/search/KHH3112OKA04011?t=IT17987382001798746900000085KHHOKA17990586001799061600000110OKAKHH_84442b9aa9f7153afaab5dd893f08d52_20673&search_date=13122026&expected_price_uuid=01a26eac-c959-8040-2472-688d9ecd9eca&static_fare_key=TY%7CP1%7CH1%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=-pYVelWhoLwnA1wEE1dbJg&expected_price_source=share&expected_price_currency=twd&expected_price=8232) |
 | 高雄 | 釜山 | 1/11(一) 15:00 ~ 1/15(五) 12:00 | BX | 8,956 | 2,400 | **11,356** | 8,000 | — | [看票](https://www.aviasales.com/search/KHH1101PUS15011?t=BX17996796001799691900000145KHHPUS18000144001800021600000180PUSKHH_cb1fb5613070c4b8860edb1e2d2e4a36_22298&search_date=10122026&expected_price_uuid=01a26088-7e51-8040-22df-aed2fce69291&static_fare_key=TY%7CP1%7CH1%7CL1_1_15%7CCH0%7CR0%7CTBC1&itinerary_key=nAuRxTnWA_RsX2i3fmBjAA&expected_price_source=share&expected_price_currency=twd&expected_price=8956) |
 | 高雄 | 東京 | 12/17(四) 14:00 ~ 12/22(二) 09:25 | GK | 9,812 | 2,400 | **12,212** | 10,000 | — | [看票](https://www.aviasales.com/search/KHH1712TYO22121?t=GK17975160001797532200000210KHHNRT17979315001797944400000275NRTKHH_eea9aae23c867ce37953b37070f1670d_24348&search_date=10122026&expected_price_uuid=01a25d8a-d979-8030-a2d2-000ece407b6e&static_fare_key=TY%7CP1_JW%7CH1%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=yJSy11REnMvZQ3-UXfVyoA&expected_price_source=share&expected_price_currency=twd&expected_price=9812) |
-| 高雄 | 首爾 | 1/11(一) 15:55 ~ 1/15(五) 20:35 | IT | 10,952 | 2,400 | **13,352** | 9,000 | — | [看票](https://www.aviasales.com/search/KHH1101SEL15011?t=IT17996829001799696700000170KHHGMP18000453001800052800000185GMPKHH_cb43ebbdd53fa5dadf9fbde90b22d59d_27416&search_date=09122026&expected_price_uuid=01a2595e-2fce-8040-24b7-434fa4ee4c92&static_fare_key=TY%7CP0%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=QNNXfgA4lv3E2F2FCamwbQ&expected_price_source=share&expected_price_currency=twd&expected_price=10952) |
-| 高雄 | 福岡 | 1/15(五) 15:25 ~ 1/20(三) 18:45 | IT | 13,578 | 2,400 | **15,978** | 8,000 | — | [看票](https://www.aviasales.com/search/KHH1501FUK20011?t=IT18000267001800039300000150KHHFUK18004707001800477900000180FUKKHH_e9637cc242908a480b02b40f67bec2c4_33991&search_date=09122026&expected_price_uuid=01a25933-5847-8040-2b93-2e86c83bcdd9&static_fare_key=TY%7CP1%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=-wUOvqXilVr2oPgjhaaFfg&expected_price_source=share&expected_price_currency=twd&expected_price=13578) |
+| 高雄 | 福岡 | 5/17(一) 15:30 ~ 5/21(五) 20:20 | BR | 15,867 | 0 | **15,867** | 8,000 | — | [看票](https://www.aviasales.com/search/KHH1705FUK21051?t=BR18105678001810581600000170KHHFUK18109308001810937400000170FUKKHH_217052093bb68051696052372173c00b_39806&search_date=06122026&expected_price_uuid=01a24b56-032e-8040-2a88-62acf2d66f94&static_fare_key=TY%7CP1%7CH0%7CL1_1_23%7CCH1%7CR0%7CTBC1&itinerary_key=j2kKSEur-6PyY-CFpG078w&expected_price_source=share&expected_price_currency=twd&expected_price=15867) |
+| 桃園 | 釜山 | 5/20(四) 12:00 ~ 5/25(二) 09:00 | KE | 8,034 | 0 | **8,034** | 8,000 | — | [看票](https://www.aviasales.com/search/TPE2005PUS25051?t=KE18108144001810827000000150TPEPUS18112356001811241000000150PUSTPE_429fb873afe7188a2d26c4122d18287c_20163&search_date=12122026&expected_price_uuid=01a26cae-6ddf-8040-aec3-d1c9ae6952b8&static_fare_key=TY%7CP1_JW%7CH0%7CL1_1_23%7CCH0%7CR0%7CTBC1&itinerary_key=y45hWjxZsvzygjuEUTIg7Q&expected_price_source=share&expected_price_currency=twd&expected_price=8034) |
 | 桃園 | 福岡 | 12/28(一) 06:45 ~ 1/1(五) 10:55 | IT | 7,659 | 2,400 | **10,059** | 8,000 | — | [看票](https://www.aviasales.com/search/TPE2812FUK01011?t=IT17984403001798452000000135TPEFUK17988009001798807200000165FUKTPE_349cbf895d7aa281468ff1ddbb7d2449_19004&search_date=10122026&expected_price_uuid=01a25db6-c30a-8040-2da6-e614e59f9b6f&static_fare_key=TY%7CP0%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=kkhv2dWBLocvBkwAe66C2Q&expected_price_source=share&expected_price_currency=twd&expected_price=7659) |
-| 桃園 | 大阪 | 2/22(一) 07:30 ~ 2/26(五) 15:25 | MM | 8,137 | 2,400 | **10,537** | 9,000 | — | [看票](https://www.aviasales.com/search/TPE2202OSA26021?t=MM18032814001803294000000150TPEKIX18036555001803664500000210KIXTPE_4d45873a8d3d82d04c9b473f7146beee_20221&search_date=10122026&expected_price_uuid=01a25e89-2c21-8040-2cfd-47859a16ea05&static_fare_key=TY%7CP1%7CH1%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=WXCHgfp_BZrg1T3LhtUyKQ&expected_price_source=share&expected_price_currency=twd&expected_price=8137) |
-| 桃園 | 東京 | 2/22(一) 06:50 ~ 2/26(五) 16:35 | MM | 8,406 | 2,400 | **10,806** | 10,000 | — | [看票](https://www.aviasales.com/search/TPE2202TYO26021?t=MM18032790001803293700000185TPENRT18036597001803672000000265NRTTPE_cccb3c0d5c24428b4114257c9c65595e_21228&search_date=08122026&expected_price_uuid=01a2543a-2460-8040-a87f-5fcd1726310a&static_fare_key=TY%7CP1_JW%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=CYWS7z9fTO5BnT2jpuLGWQ&expected_price_source=share&expected_price_currency=twd&expected_price=8406) |
+| 桃園 | 東京 | 4/22(四) 15:30 ~ 4/27(二) 17:20 | SL | 7,844 | 2,400 | **10,244** | 10,000 | — | [看票](https://www.aviasales.com/search/TPE2204TYO27041?t=SL18084078001808424000000210TPENRT18088464001808857500000245NRTTPE_dba1523ab4e6cb0879ec645ce2e8d27a_19702&search_date=08122026&expected_price_uuid=01a25655-ecc1-8040-603e-c50af2f76ebd&static_fare_key=TY%7CP0%7CH1%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=UGTngBhkDwh_o8gXEjvDyQ&expected_price_source=share&expected_price_currency=twd&expected_price=7844) |
+| 桃園 | 大阪 | 5/6(四) 08:55 ~ 5/10(一) 11:15 | IT | 8,118 | 2,400 | **10,518** | 9,000 | — | [看票](https://www.aviasales.com/search/TPE0605OSA10051?t=IT18095937001809606600000155TPEKIX18099477001809954600000175KIXTPE_34a5fbd3e2fd2f6a98b67a88df43dac9_20265&search_date=11122026&expected_price_uuid=01a264a2-10b4-8040-26a3-12ef50646a03&static_fare_key=TY%7CP1%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=p8s7gM5pRCrKLq89ntMWDw&expected_price_source=share&expected_price_currency=twd&expected_price=8118) |
 | 桃園 | 首爾 | 1/6(三) 20:00 ~ 1/11(一) 22:55 | TR | 10,150 | 2,400 | **12,550** | 9,000 | — | [看票](https://www.aviasales.com/search/TPE0601SEL11011?t=TR17992656001799278200000150TPEICN17997081001799714100000160ICNTPE_ff2ead606f9b7dab8cb514001f334d4a_25474&search_date=12122026&expected_price_uuid=01a2687c-60c6-8040-68e7-1f99bc5fc6ee&static_fare_key=TY%7CP1%7CH1%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=iyFBS6ZJJqzlP0EfZnFHhQ&expected_price_source=share&expected_price_currency=twd&expected_price=10150) |
+
+## 各出發月份最低價（找便宜月份用，★ 為該航線最便宜月份）
+
+| 航線 | 26/12月 | 27/1月 | 27/2月 | 27/3月 | 27/4月 | 27/5月 | 27/7月 |
+|---|---|---|---|---|---|---|---|
+| 桃園→大阪 | 10,873 | – | 10,537 | – | – | ★10,518 | 11,870 |
+| 桃園→東京 | 11,139 | 11,716 | 10,806 | – | ★10,244 | – | – |
+| 桃園→福岡 | ★10,059 | – | – | 11,815 | 12,213 | – | – |
+| 桃園→釜山 | – | – | – | 10,006 | – | ★8,034 | – |
+| 桃園→首爾 | – | ★12,550 | – | – | – | – | – |
+| 高雄→東京 | ★12,212 | 12,860 | 14,551 | 13,607 | 13,106 | – | – |
+| 高雄→沖繩 | ★10,632 | – | – | – | – | – | – |
+| 高雄→福岡 | – | 15,978 | – | – | – | ★15,867 | – |
+| 高雄→釜山 | – | ★11,356 | – | – | – | – | – |
+| 高雄→首爾 | – | 13,352 | – | – | ★8,795 | – | – |
 
 ## 今天的通知
 
