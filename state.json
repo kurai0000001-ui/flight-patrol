@@ -1,11 +1,11 @@
 {
   "KHH-SEL": {
-    "price": 8795,
+    "price": 8185,
     "date": "2026-12-13",
     "stale": true
   },
   "_serpapi": {
     "month": "2026-12",
-    "used": 1
+    "used": 2
   }
 }
