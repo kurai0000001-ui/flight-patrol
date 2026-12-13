@@ -251,7 +251,28 @@ def build_message(c, flight, hotel, adults):
     return "\n".join(lines), f["price"]
 
 
-def write_report(cfg, best_all, messages):
+ORIGIN_NAME = {"TPE": "桃園", "KHH": "高雄"}
+
+
+def monthly_lows(candidates):
+    """各航線 × 出發月份的最低含行李價，用來看哪幾個月容易出現便宜票。"""
+    months = sorted({c["dep"].strftime("%Y-%m") for c in candidates})
+    table = {}
+    for c in candidates:
+        route = f"{ORIGIN_NAME.get(c['origin'], c['origin'])}→{c['dest_name']}"
+        m = c["dep"].strftime("%Y-%m")
+        row = table.setdefault(route, {})
+        if m not in row or c["price"] < row[m]:
+            row[m] = c["price"]
+    return {"months": months, "rows": table}
+
+
+def month_label(m):
+    y, mo = m.split("-")
+    return f"{int(y) % 100}/{int(mo)}月"
+
+
+def write_report(cfg, best_all, messages, month_table):
     now = datetime.now(TW_TZ).strftime("%Y/%m/%d %H:%M")
     origin_name = {"TPE": "桃園", "KHH": "高雄"}
     rows = []
@@ -273,16 +294,25 @@ def write_report(cfg, best_all, messages):
         "| 出發 | 目的地 | 日期與起飛時間 | 航空 | 票價 | 行李 | 含行李 | 門檻 | 狀態 | 連結 |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ] + (rows or ["| | 今天沒有符合條件的航班資料 | | | | | | | | |"])
+    mt = month_table
+    if mt["months"]:
+        lines += ["", "## 各出發月份最低價（找便宜月份用，★ 為該航線最便宜月份）", "",
+                  "| 航線 | " + " | ".join(month_label(m) for m in mt["months"]) + " |",
+                  "|---|" + "---|" * len(mt["months"])]
+        for route, row in sorted(mt["rows"].items()):
+            low = min(row.values())
+            cells = [("★" if row.get(m) == low else "") + (f"{row[m]:,}" if m in row else "–") for m in mt["months"]]
+            lines.append(f"| {route} | " + " | ".join(cells) + " |")
     lines += ["", "## 今天的通知", ""]
     lines += [m.replace("\n", "  \n") + "\n" for m in messages] or ["今天沒有新通知。"]
     with open(REPORT_PATH, "w", encoding="utf-8") as fp:
         fp.write("\n".join(lines) + "\n")
 
 
-def write_html(cfg, best_all, messages):
+def write_html(cfg, best_all, messages, month_table):
     esc = html.escape
     now = datetime.now(TW_TZ).strftime("%Y/%m/%d %H:%M")
-    origin_name = {"TPE": "桃園", "KHH": "高雄"}
+    origin_name = ORIGIN_NAME
     cards = []
     for c in sorted(best_all, key=lambda c: c["price"] - c["max_price"]):
         ok = c["price"] <= c["max_price"]
@@ -299,6 +329,17 @@ def write_html(cfg, best_all, messages):
 </div>""")
     if not cards:
         cards.append('<p class="empty">今天沒有符合條件的航班資料。</p>')
+    mt = month_table
+    mrows = []
+    for route, row in sorted(mt["rows"].items()):
+        low = min(row.values())
+        tds = "".join(
+            f'<td class="{"low" if row.get(m) == low else ""}">{row[m]:,}</td>' if m in row else "<td>–</td>"
+            for m in mt["months"])
+        mrows.append(f"<tr><th>{esc(route)}</th>{tds}</tr>")
+    month_html = (f"""<div class="tbl"><table><thead><tr><th>航線</th>{"".join(f"<th>{esc(month_label(m))}</th>" for m in mt["months"])}</tr></thead>
+<tbody>{"".join(mrows)}</tbody></table></div><div class="sub">綠色為該航線最便宜的出發月份。資料只含已有人搜尋過的日期，空白不代表沒有航班。</div>"""
+                  if mrows else '<p class="empty">尚無資料。</p>')
     notes = "".join(f"<pre>{esc(m)}</pre>" for m in messages) or '<p class="empty">今天沒有新通知。</p>'
     page = f"""<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
@@ -320,11 +361,18 @@ main{{max-width:900px;margin:0 auto;padding:24px 16px 48px}}h1{{font-size:1.5rem
 .meta{{color:var(--mut);font-size:.82rem;line-height:1.6}}.link{{margin-top:6px}}a{{color:var(--acc);text-decoration:none}}
 pre{{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;white-space:pre-wrap;font-family:inherit;font-size:.9rem}}
 .empty{{color:var(--mut)}}
+.tbl{{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}}
+table{{border-collapse:collapse;width:100%;font-size:.85rem;font-variant-numeric:tabular-nums}}
+th,td{{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}}
+th:first-child{{text-align:left}}thead th{{color:var(--mut);font-weight:500}}
+td.low{{background:var(--okbg);color:var(--ok);font-weight:600}}
 </style></head><body><main>
 <h1>✈️ 日韓便宜機票巡邏總覽</h1>
 <div class="sub">更新時間：{now}（台灣時間）<br>條件：直飛、平日去回、4~5 晚、避開紅眼班機、含 23kg 行李估算。價格為每人來回新臺幣，來源為快取資料，訂票前請再確認。</div>
 <h2>各航線目前最低價</h2>
 <div class="grid">{''.join(cards)}</div>
+<h2>各出發月份最低價</h2>
+{month_html}
 <h2>今天的通知</h2>
 {notes}
 </main></body></html>
@@ -361,44 +409,55 @@ def main():
     messages = []
     confirmed = 0
     today = date.today().isoformat()
+    this_month = today[:7]
+    budget = state.get("_serpapi") or {}
+    if budget.get("month") != this_month:
+        budget = {"month": this_month, "used": 0}
+    limit = cfg.get("serpapi_monthly_limit", 240)
     for c in best:
         key = f"{c['origin']}-{c['dest']}"
         last = state.get(key)
-        # 已經通知過、且還沒變更便宜就跳過（14 天後重新提醒一次）
+        # 已經通知（或確認過已漲價）且還沒變更便宜就跳過，14 天後重新檢查
         if last and c["price"] >= last["price"] and last.get("date", "") >= (date.today() - timedelta(days=14)).isoformat():
             continue
         flight = hotel = None
-        if serp_key and confirmed < cfg["max_confirmations_per_run"]:
+        if serp_key and confirmed < cfg["max_confirmations_per_run"] and budget["used"] + 2 <= limit:
             confirmed += 1
+            budget["used"] += 2
             try:
                 flight = serpapi_flight(c, cfg, serp_key)
             except Exception as e:
                 print(f"[警告] SerpApi 機票 {key} 失敗：{e}")
+            # 即時價已超過門檻就不通知（快取價過期），記下來避免重複查
+            if flight and flight["price"] > c["max_price"]:
+                print(f"{key} 即時價 {flight['price']} 已超過門檻，略過")
+                state[key] = {"price": c["price"], "date": today, "stale": True}
+                budget["used"] -= 1  # 沒查飯店
+                continue
             try:
                 hotel = serpapi_hotel(c, cfg, serp_key)
             except Exception as e:
                 print(f"[警告] SerpApi 飯店 {key} 失敗：{e}")
-            # 即時價已超過門檻就不通知（快取價過期）
-            if flight and flight["price"] > c["max_price"]:
-                print(f"{key} 即時價 {flight['price']} 已超過門檻，略過")
-                continue
         text, pp = build_message(c, flight, hotel, cfg["adults"])
         messages.append(text)
         state[key] = {"price": min(pp, c["price"]), "date": today}
+    state["_serpapi"] = budget
+    print(f"SerpApi 本月已用約 {budget['used']} / {limit} 次")
 
-    if not dry:
-        write_report(cfg, best_all, messages)
-        write_html(cfg, best_all, messages)
+    if dry:
+        print("\n\n".join(messages) or "今天沒有新的便宜機票")
+        return
+    month_table = monthly_lows(candidates)
+    write_report(cfg, best_all, messages, month_table)
+    write_html(cfg, best_all, messages, month_table)
+    with open(STATE_PATH, "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False, indent=2)
     if not messages:
         print("今天沒有新的便宜機票")
         return
     body = "🔔 便宜機票巡邏報告\n\n" + "\n\n".join(messages)
     print(body)
-    if dry:
-        return
     send_telegram(body)
-    with open(STATE_PATH, "w", encoding="utf-8") as f:
-        json.dump(state, f, ensure_ascii=False, indent=2)
 
 
 if __name__ == "__main__":
