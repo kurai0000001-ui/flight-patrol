@@ -12,6 +12,7 @@
 """
 import html
 import json
+import re
 import os
 import sys
 import urllib.parse
@@ -332,12 +333,16 @@ def write_html(cfg, best_all, messages, month_table):
         status = "低於門檻" if ok else f"差 NT${diff:,}"
         bag = f"＋行李 {c['bag']:,}" if c["bag"] else "含託運"
         link = (f'<a href="{esc(c["link"])}" target="_blank" rel="noopener">看票 →</a>' if c["link"] else "") + \
-               f'　<a href="{esc(trip_link(c, cfg))}" target="_blank" rel="noopener">Trip.com 比價 →</a>'
+               f'<a href="{esc(trip_link(c, cfg))}" target="_blank" rel="noopener">Trip.com 比價 →</a>'
+        flag = "🇰🇷" if c["dest"] in ("PUS", "SEL") else "🇯🇵"
         cards.append(f"""<div class="card{' ok' if ok else ''}">
-  <div class="top"><span class="route">{esc(origin_name.get(c['origin'], c['origin']))} → {esc(c['dest_name'])}</span><span class="tag">{esc(status)}</span></div>
-  <div class="price">NT${c['price']:,}<small> / 每人來回</small></div>
-  <div class="meta">票價 {c['fare']:,}{esc(bag)}・門檻 {c['max_price']:,}</div>
-  <div class="meta">{esc(fmt_date(c['dep']))} {esc(c['dep_time'])} 去 ・ {esc(fmt_date(c['ret']))} {esc(c['ret_time'])} 回 ・ {c['nights']} 晚 ・ {esc(c['airline'])}</div>
+  <div class="top"><span class="route">{flag} {esc(origin_name.get(c['origin'], c['origin']))} <i>✈</i> {esc(c['dest_name'])}</span><span class="tag">{'✿ ' if ok else ''}{esc(status)}</span></div>
+  <div class="price">NT${c['price']:,}<small>每人來回・含行李</small></div>
+  <div class="dash"></div>
+  <div class="meta"><b>去</b>{esc(fmt_date(c['dep']))} {esc(c['dep_time'])} 起飛</div>
+  <div class="meta"><b>回</b>{esc(fmt_date(c['ret']))} {esc(c['ret_time'])} 起飛・{c['nights']} 晚</div>
+  <div class="meta">{esc(c['airline'])}・票價 {c['fare']:,}{esc(bag)}</div>
+  <div class="meta">門檻 {c['max_price']:,}</div>
   <div class="link">{link}</div>
 </div>""")
     if not cards:
@@ -351,43 +356,76 @@ def write_html(cfg, best_all, messages, month_table):
             for m in mt["months"])
         mrows.append(f"<tr><th>{esc(route)}</th>{tds}</tr>")
     month_html = (f"""<div class="tbl"><table><thead><tr><th>航線</th>{"".join(f"<th>{esc(month_label(m))}</th>" for m in mt["months"])}</tr></thead>
-<tbody>{"".join(mrows)}</tbody></table></div><div class="sub">綠色為該航線最便宜的出發月份。資料只含已有人搜尋過的日期，空白不代表沒有航班。</div>"""
+<tbody>{"".join(mrows)}</tbody></table></div><div class="sub" style="margin-top:8px">✿ 為該航線最便宜的出發月份。資料只含已有人搜尋過的日期，空白不代表沒有航班。</div>"""
                   if mrows else '<p class="empty">尚無資料。</p>')
-    notes = "".join(f"<pre>{esc(m)}</pre>" for m in messages) or '<p class="empty">今天沒有新通知。</p>'
+    def linkify(m):
+        return re.sub(r"(https?://[^\s<]+)", lambda x: f'<a href="{x.group(1)}" target="_blank" rel="noopener">開啟連結 →</a>', esc(m))
+    notes = "".join(f"<pre>{linkify(m)}</pre>" for m in messages) or '<p class="empty">今天沒有新通知。</p>'
     page = f"""<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>日韓便宜機票巡邏總覽</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{{--bg:#f6f7f9;--fg:#1d2330;--mut:#667085;--card:#fff;--line:#e4e7ec;--ok:#0f7b4b;--okbg:#e7f6ee;--acc:#2563eb}}
-@media (prefers-color-scheme:dark){{:root{{--bg:#0f1218;--fg:#e8eaf0;--mut:#98a2b3;--card:#181c24;--line:#2a303c;--ok:#4ade80;--okbg:#12301f;--acc:#7aa2ff}}}}
-*{{box-sizing:border-box}}body{{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif;background:var(--bg);color:var(--fg)}}
-main{{max-width:900px;margin:0 auto;padding:24px 16px 48px}}h1{{font-size:1.5rem;margin:0 0 4px}}h2{{font-size:1.1rem;margin:32px 0 12px}}
-.sub{{color:var(--mut);font-size:.9rem;line-height:1.6}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}}
-.card{{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}}
-.card.ok{{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}}
-.top{{display:flex;justify-content:space-between;align-items:center;gap:8px}}.route{{font-weight:600}}
-.tag{{font-size:.75rem;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--mut);white-space:nowrap}}
+:root{{--bg:#f3ebe1;--paper:#fffaf3;--fg:#5b4636;--mut:#9c8574;--line:#e6d6c4;--tea:#c9a582;--deep:#8b6a4f;--ok:#7c9a6b;--okbg:#eef3e6;--pink:#e8b4a8}}
+*{{box-sizing:border-box}}
+body{{margin:0;font-family:"Huninn","Noto Sans TC","PingFang TC",system-ui,sans-serif;background:var(--bg);color:var(--fg);
+  background-image:radial-gradient(var(--line) 1.2px,transparent 1.2px);background-size:22px 22px}}
+main{{max-width:880px;margin:0 auto;padding:36px 18px 56px}}
+header{{text-align:center;margin-bottom:28px}}
+.jp{{letter-spacing:.3em;color:var(--tea);font-size:.78rem}}
+h1{{font-size:1.6rem;margin:6px 0 10px;color:var(--deep);font-weight:700}}
+h1 .cloud{{display:inline-block;animation:float 3s ease-in-out infinite}}
+@keyframes float{{50%{{transform:translateY(-4px)}}}}
+.sub{{color:var(--mut);font-size:.82rem;line-height:1.8}}
+.pill{{display:inline-block;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 14px;margin:2px;font-size:.78rem;color:var(--deep)}}
+h2{{font-size:1.05rem;color:var(--deep);margin:36px 0 14px;display:flex;align-items:center;gap:10px}}
+h2::before{{content:"";width:8px;height:8px;border-radius:50%;background:var(--pink);box-shadow:14px 0 0 var(--tea)}}
+h2 span{{margin-left:16px}}
+h2 small{{color:var(--tea);font-weight:400;font-size:.72rem;letter-spacing:.15em}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}}
+.card{{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:0 3px 0 var(--line);transition:transform .15s}}
+.card:hover{{transform:translateY(-2px)}}
+.card.ok{{border-color:var(--ok);box-shadow:0 3px 0 var(--ok)}}
+.top{{display:flex;justify-content:space-between;align-items:center;gap:8px}}
+.route{{font-weight:700}}.route i{{font-style:normal;color:var(--tea);font-size:.85em}}
+.tag{{font-size:.72rem;padding:3px 10px;border-radius:999px;background:#f1e4d6;color:var(--mut);white-space:nowrap}}
 .ok .tag{{background:var(--okbg);color:var(--ok)}}
-.price{{font-size:1.5rem;font-weight:700;margin:8px 0 4px;font-variant-numeric:tabular-nums}}.price small{{font-size:.75rem;font-weight:400;color:var(--mut)}}
-.meta{{color:var(--mut);font-size:.82rem;line-height:1.6}}.link{{margin-top:6px}}a{{color:var(--acc);text-decoration:none}}
-pre{{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;white-space:pre-wrap;font-family:inherit;font-size:.9rem}}
-.empty{{color:var(--mut)}}
-.tbl{{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}}
-table{{border-collapse:collapse;width:100%;font-size:.85rem;font-variant-numeric:tabular-nums}}
-th,td{{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}}
-th:first-child{{text-align:left}}thead th{{color:var(--mut);font-weight:500}}
-td.low{{background:var(--okbg);color:var(--ok);font-weight:600}}
+.price{{font-size:1.55rem;font-weight:700;margin:10px 0 2px;color:var(--deep);font-variant-numeric:tabular-nums}}
+.price small{{display:block;font-size:.7rem;font-weight:400;color:var(--mut)}}
+.dash{{border-top:2px dashed var(--line);margin:10px -18px;position:relative}}
+.dash::before,.dash::after{{content:"";position:absolute;top:-8px;width:14px;height:14px;border-radius:50%;background:var(--bg)}}
+.dash::before{{left:-8px}}.dash::after{{right:-8px}}
+.meta{{color:var(--mut);font-size:.8rem;line-height:1.8}}
+.meta b{{display:inline-block;background:var(--tea);color:#fff;border-radius:6px;font-size:.68rem;padding:0 5px;margin-right:4px;font-weight:400}}
+.link{{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}}
+.link a{{font-size:.76rem;color:var(--deep);text-decoration:none;background:#f1e4d6;border-radius:999px;padding:4px 12px}}
+.link a:hover{{background:var(--tea);color:#fff}}
+.tbl{{overflow-x:auto;background:var(--paper);border:1.5px solid var(--line);border-radius:18px}}
+table{{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeric:tabular-nums}}
+th,td{{padding:9px 12px;border-bottom:1px dashed var(--line);text-align:right;white-space:nowrap}}
+tr:last-child th,tr:last-child td{{border-bottom:0}}
+th:first-child{{text-align:left;color:var(--fg)}}thead th{{color:var(--mut);font-weight:400}}
+td.low{{color:var(--ok);font-weight:700}}td.low::before{{content:"✿ ";font-weight:400}}
+pre a{{color:var(--deep);background:#f1e4d6;border-radius:999px;padding:1px 10px;text-decoration:none;font-size:.78rem}}
+pre{{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;white-space:pre-wrap;word-break:break-all;font-family:inherit;font-size:.85rem;line-height:1.7}}
+.empty{{color:var(--mut);text-align:center;padding:18px;background:var(--paper);border-radius:18px;border:1.5px dashed var(--line)}}
+footer{{text-align:center;color:var(--tea);font-size:.75rem;margin-top:40px}}
 </style></head><body><main>
-<h1>✈️ 日韓便宜機票巡邏總覽</h1>
-<div class="sub">更新時間：{now}（台灣時間）<br>條件：直飛、平日去回、4~5 晚、避開紅眼班機、含 23kg 行李估算。價格為每人來回新臺幣，來源為快取資料，訂票前請再確認。</div>
-<h2>各航線目前最低價</h2>
+<header>
+<div class="jp">たびのパトロール</div>
+<h1><span class="cloud">☁️</span> 日韓便宜機票巡邏 <span class="cloud">✈️</span></h1>
+<div class="sub">更新時間 {now}（台灣時間）</div>
+<div style="margin-top:10px"><span class="pill">直飛</span><span class="pill">平日去回</span><span class="pill">4~5 晚</span><span class="pill">不搭紅眼</span><span class="pill">含 23kg 行李</span></div>
+</header>
+<h2><span>各航線目前最低價 <small>本日の最安値</small></span></h2>
 <div class="grid">{''.join(cards)}</div>
-<h2>各出發月份最低價</h2>
+<h2><span>各出發月份最低價 <small>月別の最安値</small></span></h2>
 {month_html}
-<h2>今天的通知</h2>
+<h2><span>今天的通知 <small>おしらせ</small></span></h2>
 {notes}
+<footer>價格為每人來回新臺幣，來源為快取資料，訂票前請再確認 ♡</footer>
 </main></body></html>
 """
     with open(HTML_PATH, "w", encoding="utf-8") as fp:
