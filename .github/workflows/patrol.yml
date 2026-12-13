@@ -27,6 +27,7 @@ jobs:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PATROL_DEBUG: "1"
         run: |
           if [ "${{ inputs.test }}" = "true" ]; then
             python patrol.py --test

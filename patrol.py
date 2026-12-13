@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(HERE, "config.json")
 STATE_PATH = os.path.join(HERE, "state.json")
 WEEKDAYS = "一二三四五六日"
+DEBUG = os.environ.get("PATROL_DEBUG") == "1" or "--debug" in sys.argv
 
 
 def http_get_json(url, params, headers=None):
@@ -67,7 +68,10 @@ def scan_travelpayouts(cfg, token):
     candidates = []
     for origin in cfg["origins"]:
         for dest_code, dest in cfg["destinations"].items():
-            for month in month_list(cfg["months_ahead"]):
+            months = month_list(cfg["months_ahead"] + 1)
+            for i, month in enumerate(months[:-1]):
+              # 沒給 return_at 會被當單程，所以回程月份也要查（含跨月）
+              for ret_month in (month, months[i + 1]):
                 try:
                     res = http_get_json(
                         "https://api.travelpayouts.com/aviasales/v3/prices_for_dates",
@@ -75,6 +79,7 @@ def scan_travelpayouts(cfg, token):
                             "origin": origin,
                             "destination": dest_code,
                             "departure_at": month,
+                            "return_at": ret_month,
                             "direct": "true",
                             "one_way": "false",
                             "currency": "twd",
@@ -86,7 +91,11 @@ def scan_travelpayouts(cfg, token):
                 except Exception as e:  # 單一航線失敗不影響其他
                     print(f"[警告] Travelpayouts {origin}-{dest_code} {month} 失敗：{e}")
                     continue
-                for item in res.get("data") or []:
+                data = res.get("data") or []
+                if DEBUG:
+                    low = min((int(x["price"]) for x in data), default=None)
+                    print(f"[除錯] {origin}-{dest_code} 去{month} 回{ret_month}：原始 {len(data)} 筆，最低 {low}")
+                for item in data:
                     if not item.get("return_at"):
                         continue
                     if item.get("transfers", 0) or item.get("return_transfers", 0):
