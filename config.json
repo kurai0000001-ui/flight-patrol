@@ -1,15 +1,24 @@
 {
   "origins": ["TPE", "KHH"],
   "destinations": {
-    "PUS": {"name": "釜山", "max_price": 5000, "flight_airport": "PUS", "hotel_query": "Busan hotels"},
-    "FUK": {"name": "福岡", "max_price": 5000, "flight_airport": "FUK", "hotel_query": "Fukuoka hotels"},
-    "OKA": {"name": "沖繩", "max_price": 5000, "flight_airport": "OKA", "hotel_query": "Naha hotels"},
-    "OSA": {"name": "大阪", "max_price": 6000, "flight_airport": "KIX", "hotel_query": "Osaka hotels"}
+    "PUS": {"name": "釜山", "max_price": 8000, "flight_airport": "PUS", "hotel_query": "Busan hotels"},
+    "FUK": {"name": "福岡", "max_price": 8000, "flight_airport": "FUK", "hotel_query": "Fukuoka hotels"},
+    "OKA": {"name": "沖繩", "max_price": 8000, "flight_airport": "OKA", "hotel_query": "Naha hotels"},
+    "OSA": {"name": "大阪", "max_price": 9000, "flight_airport": "KIX", "hotel_query": "Osaka hotels"},
+    "SEL": {"name": "首爾", "max_price": 9000, "flight_airport": "ICN", "hotel_query": "Seoul Myeongdong hotels"},
+    "TYO": {"name": "東京", "max_price": 10000, "flight_airport": "NRT", "hotel_query": "Tokyo hotels"}
   },
   "months_ahead": 3,
   "min_nights": 4,
   "max_nights": 5,
   "weekday_only": true,
+  "no_redeye": {"earliest_hour": 6, "latest_hour": 22},
+  "baggage": {
+    "note": "每人來回加購 23kg 以上託運行李的估算費用；廉航票價不含託運，傳統航空通常已含",
+    "lcc_airlines": ["IT", "MM", "TR", "GK", "JQ", "3K", "7C", "LJ", "TW", "BX", "ZE", "RS", "UO", "HB", "D7", "FD", "5J", "VJ", "AK"],
+    "lcc_fee": 2400,
+    "other_fee": 0
+  },
   "adults": 2,
   "hotel_min_rating": 7,
   "max_confirmations_per_run": 3

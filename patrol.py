@@ -15,11 +15,13 @@ import os
 import sys
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(HERE, "config.json")
 STATE_PATH = os.path.join(HERE, "state.json")
+REPORT_PATH = os.path.join(HERE, "latest.md")
+TW_TZ = timezone(timedelta(hours=8))
 WEEKDAYS = "一二三四五六日"
 DEBUG = os.environ.get("PATROL_DEBUG") == "1" or "--debug" in sys.argv
 
@@ -58,9 +60,21 @@ def month_list(n):
     return out
 
 
-def parse_local_date(s):
-    # Travelpayouts 回傳 ISO 8601，含時區，取當地日期
-    return datetime.fromisoformat(s.replace("Z", "+00:00")).date()
+def parse_local_dt(s):
+    # Travelpayouts 回傳 ISO 8601，含當地時區
+    return datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def bag_fee(cfg, airline_code):
+    b = cfg["baggage"]
+    return b["lcc_fee"] if airline_code in b["lcc_airlines"] else b["other_fee"]
+
+
+def not_redeye(cfg, *dts):
+    r = cfg.get("no_redeye")
+    if not r:
+        return True
+    return all(r["earliest_hour"] <= d.hour <= r["latest_hour"] for d in dts)
 
 
 def scan_travelpayouts(cfg, token):
@@ -100,8 +114,9 @@ def scan_travelpayouts(cfg, token):
                         continue
                     if item.get("transfers", 0) or item.get("return_transfers", 0):
                         continue
-                    dep = parse_local_date(item["departure_at"])
-                    ret = parse_local_date(item["return_at"])
+                    dep_dt = parse_local_dt(item["departure_at"])
+                    ret_dt = parse_local_dt(item["return_at"])
+                    dep, ret = dep_dt.date(), ret_dt.date()
                     nights = (ret - dep).days
                     if not (cfg["min_nights"] <= nights <= cfg["max_nights"]):
                         continue
@@ -109,18 +124,25 @@ def scan_travelpayouts(cfg, token):
                         continue
                     if dep <= date.today():
                         continue
-                    price = int(item["price"])
-                    if price > dest["max_price"]:
+                    if not not_redeye(cfg, dep_dt, ret_dt):
                         continue
+                    price = int(item["price"])
+                    airline = item.get("airline", "")
+                    bag = bag_fee(cfg, airline)
                     candidates.append({
                         "origin": origin,
                         "dest": dest_code,
                         "dest_name": dest["name"],
                         "dep": dep,
                         "ret": ret,
+                        "dep_time": dep_dt.strftime("%H:%M"),
+                        "ret_time": ret_dt.strftime("%H:%M"),
                         "nights": nights,
-                        "price": price,
-                        "airline": item.get("airline", ""),
+                        "fare": price,
+                        "bag": bag,
+                        "price": price + bag,  # 含行李每人來回
+                        "max_price": dest["max_price"],
+                        "airline": airline,
                         "link": "https://www.aviasales.com/search/" + item["link"].lstrip("/") if item.get("link") else "",
                     })
     candidates.sort(key=lambda c: c["price"])
@@ -146,6 +168,9 @@ def serpapi_flight(c, cfg, key):
         "return_date": c["ret"].isoformat(),
         "type": 1,
         "stops": 1,  # 只要直飛
+        **({"outbound_times": f"{cfg['no_redeye']['earliest_hour']},{cfg['no_redeye']['latest_hour']}",
+            "return_times": f"{cfg['no_redeye']['earliest_hour']},{cfg['no_redeye']['latest_hour']}"}
+           if cfg.get("no_redeye") else {}),
         "adults": 1,
         "currency": "TWD",
         "hl": "zh-tw",
@@ -153,14 +178,19 @@ def serpapi_flight(c, cfg, key):
         "api_key": key,
     })
     flights = (res.get("best_flights") or []) + (res.get("other_flights") or [])
-    prices = [f["price"] for f in flights if isinstance(f.get("price"), (int, float))]
-    if not prices:
+    flights = [f for f in flights if isinstance(f.get("price"), (int, float))]
+    if not flights:
         return None
-    cheapest = min(flights, key=lambda f: f.get("price", 10**9))
-    airline = ""
+    cheapest = min(flights, key=lambda f: f["price"])
+    airline, code, dep_time = "", "", ""
     if cheapest.get("flights"):
-        airline = cheapest["flights"][0].get("airline", "")
-    return {"price": int(min(prices)), "airline": airline,
+        seg = cheapest["flights"][0]
+        airline = seg.get("airline", "")
+        code = (seg.get("flight_number") or "").split(" ")[0]
+        dep_time = ((seg.get("departure_airport") or {}).get("time") or "")[-5:]
+    fare = int(cheapest["price"])
+    bag = bag_fee(cfg, code)
+    return {"fare": fare, "bag": bag, "price": fare + bag, "airline": airline, "dep_time": dep_time,
             "url": (res.get("search_metadata") or {}).get("google_flights_url", "")}
 
 
@@ -193,14 +223,16 @@ def fmt_date(d):
 
 def build_message(c, flight, hotel, adults):
     origin_name = {"TPE": "桃園", "KHH": "高雄"}.get(c["origin"], c["origin"])
+    f = flight or c
     lines = [
         f"✈️ {origin_name} → {c['dest_name']}  {fmt_date(c['dep'])} ~ {fmt_date(c['ret'])}  {c['nights']} 晚",
+        f"去程 {f.get('dep_time') or c['dep_time']} 起飛，回程 {c['ret_time']} 起飛",
     ]
-    flight_pp = flight["price"] if flight else c["price"]
     src = "Google 即時" if flight else "快取價，請自行確認"
-    airline = (flight or {}).get("airline") or c["airline"]
-    lines.append(f"機票：每人來回 NT${flight_pp:,}（{airline}，{src}）")
-    total_pp = flight_pp
+    airline = f.get("airline") or c["airline"]
+    bag_txt = f"＋行李估 NT${f['bag']:,}" if f["bag"] else "（已含託運）"
+    lines.append(f"機票：每人來回 NT${f['fare']:,}{bag_txt} = NT${f['price']:,}（{airline}，{src}）")
+    total_pp = f["price"]
     if hotel:
         hotel_pp = hotel["total"] // adults
         total_pp += hotel_pp
@@ -210,7 +242,35 @@ def build_message(c, flight, hotel, adults):
     url = (flight or {}).get("url") or c["link"]
     if url:
         lines.append(url)
-    return "\n".join(lines), flight_pp
+    return "\n".join(lines), f["price"]
+
+
+def write_report(cfg, best_all, messages):
+    now = datetime.now(TW_TZ).strftime("%Y/%m/%d %H:%M")
+    origin_name = {"TPE": "桃園", "KHH": "高雄"}
+    rows = []
+    for c in sorted(best_all, key=lambda c: (c["origin"], c["price"])):
+        ok = "✅ 低於門檻" if c["price"] <= c["max_price"] else "—"
+        link = f"[看票]({c['link']})" if c["link"] else ""
+        rows.append(f"| {origin_name.get(c['origin'], c['origin'])} | {c['dest_name']} | "
+                    f"{fmt_date(c['dep'])} {c['dep_time']} ~ {fmt_date(c['ret'])} {c['ret_time']} | {c['airline']} | "
+                    f"{c['fare']:,} | {c['bag']:,} | **{c['price']:,}** | {c['max_price']:,} | {ok} | {link} |")
+    lines = [
+        "# ✈️ 日韓便宜機票巡邏總覽",
+        "",
+        f"更新時間：{now}（台灣時間）",
+        "",
+        "條件：直飛、平日去回、4~5 晚、避開紅眼班機、含 23kg 行李估算。價格為每人來回新臺幣，來源為 Travelpayouts 快取，訂票前請再確認。",
+        "",
+        "## 各航線目前最低價",
+        "",
+        "| 出發 | 目的地 | 日期與起飛時間 | 航空 | 票價 | 行李 | 含行李 | 門檻 | 狀態 | 連結 |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ] + (rows or ["| | 今天沒有符合條件的航班資料 | | | | | | | | |"])
+    lines += ["", "## 今天的通知", ""]
+    lines += [m.replace("\n", "  \n") + "\n" for m in messages] or ["今天沒有新通知。"]
+    with open(REPORT_PATH, "w", encoding="utf-8") as fp:
+        fp.write("\n".join(lines) + "\n")
 
 
 def load_json(path, default):
@@ -234,8 +294,9 @@ def main():
     serp_key = os.environ.get("SERPAPI_KEY", "")
 
     candidates = scan_travelpayouts(cfg, tp_token)
-    best = pick_best_per_route(candidates)
-    print(f"符合條件的候選 {len(candidates)} 筆，航線 {len(best)} 條")
+    best_all = pick_best_per_route(candidates)
+    best = [c for c in best_all if c["price"] <= c["max_price"]]
+    print(f"通過日期與時段條件 {len(candidates)} 筆，低於門檻航線 {len(best)} 條")
 
     messages = []
     confirmed = 0
@@ -258,13 +319,15 @@ def main():
             except Exception as e:
                 print(f"[警告] SerpApi 飯店 {key} 失敗：{e}")
             # 即時價已超過門檻就不通知（快取價過期）
-            if flight and flight["price"] > cfg["destinations"][c["dest"]]["max_price"]:
+            if flight and flight["price"] > c["max_price"]:
                 print(f"{key} 即時價 {flight['price']} 已超過門檻，略過")
                 continue
         text, pp = build_message(c, flight, hotel, cfg["adults"])
         messages.append(text)
         state[key] = {"price": min(pp, c["price"]), "date": today}
 
+    if not dry:
+        write_report(cfg, best_all, messages)
     if not messages:
         print("今天沒有新的便宜機票")
         return
