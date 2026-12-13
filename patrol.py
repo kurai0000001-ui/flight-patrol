@@ -227,7 +227,17 @@ def fmt_date(d):
     return f"{d.month}/{d.day}({WEEKDAYS[d.weekday()]})"
 
 
-def build_message(c, flight, hotel, adults):
+def trip_link(c, cfg):
+    """Trip.com 同日期航班搜尋連結（Trip.com 沒有開放個人 API，改用一鍵比價連結）。"""
+    dest = cfg["destinations"][c["dest"]]
+    return ("https://tw.trip.com/flights/showfarefirst?" + urllib.parse.urlencode({
+        "dcity": c["origin"].lower(), "acity": dest["flight_airport"].lower(),
+        "ddate": c["dep"].isoformat(), "rdate": c["ret"].isoformat(),
+        "triptype": "rt", "class": "y", "quantity": 1, "nonstoponly": "on",
+        "locale": "zh-TW", "curr": "TWD"}))
+
+
+def build_message(c, flight, hotel, adults, cfg=None):
     origin_name = {"TPE": "桃園", "KHH": "高雄"}.get(c["origin"], c["origin"])
     f = flight or c
     lines = [
@@ -248,6 +258,8 @@ def build_message(c, flight, hotel, adults):
     url = (flight or {}).get("url") or c["link"]
     if url:
         lines.append(url)
+    if cfg:
+        lines.append("Trip.com 比價：" + trip_link(c, cfg))
     return "\n".join(lines), f["price"]
 
 
@@ -278,7 +290,7 @@ def write_report(cfg, best_all, messages, month_table):
     rows = []
     for c in sorted(best_all, key=lambda c: (c["origin"], c["price"])):
         ok = "✅ 低於門檻" if c["price"] <= c["max_price"] else "—"
-        link = f"[看票]({c['link']})" if c["link"] else ""
+        link = (f"[看票]({c['link']}) " if c["link"] else "") + f"[Trip.com]({trip_link(c, cfg)})"
         rows.append(f"| {origin_name.get(c['origin'], c['origin'])} | {c['dest_name']} | "
                     f"{fmt_date(c['dep'])} {c['dep_time']} ~ {fmt_date(c['ret'])} {c['ret_time']} | {c['airline']} | "
                     f"{c['fare']:,} | {c['bag']:,} | **{c['price']:,}** | {c['max_price']:,} | {ok} | {link} |")
@@ -319,7 +331,8 @@ def write_html(cfg, best_all, messages, month_table):
         diff = c["price"] - c["max_price"]
         status = "低於門檻" if ok else f"差 NT${diff:,}"
         bag = f"＋行李 {c['bag']:,}" if c["bag"] else "含託運"
-        link = f'<a href="{esc(c["link"])}" target="_blank" rel="noopener">看票 →</a>' if c["link"] else ""
+        link = (f'<a href="{esc(c["link"])}" target="_blank" rel="noopener">看票 →</a>' if c["link"] else "") + \
+               f'　<a href="{esc(trip_link(c, cfg))}" target="_blank" rel="noopener">Trip.com 比價 →</a>'
         cards.append(f"""<div class="card{' ok' if ok else ''}">
   <div class="top"><span class="route">{esc(origin_name.get(c['origin'], c['origin']))} → {esc(c['dest_name'])}</span><span class="tag">{esc(status)}</span></div>
   <div class="price">NT${c['price']:,}<small> / 每人來回</small></div>
@@ -438,7 +451,7 @@ def main():
                 hotel = serpapi_hotel(c, cfg, serp_key)
             except Exception as e:
                 print(f"[警告] SerpApi 飯店 {key} 失敗：{e}")
-        text, pp = build_message(c, flight, hotel, cfg["adults"])
+        text, pp = build_message(c, flight, hotel, cfg["adults"], cfg)
         messages.append(text)
         state[key] = {"price": min(pp, c["price"]), "date": today}
     state["_serpapi"] = budget
