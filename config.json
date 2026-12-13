@@ -1,0 +1,16 @@
+{
+  "origins": ["TPE", "KHH"],
+  "destinations": {
+    "PUS": {"name": "釜山", "max_price": 5000, "flight_airport": "PUS", "hotel_query": "Busan hotels"},
+    "FUK": {"name": "福岡", "max_price": 5000, "flight_airport": "FUK", "hotel_query": "Fukuoka hotels"},
+    "OKA": {"name": "沖繩", "max_price": 5000, "flight_airport": "OKA", "hotel_query": "Naha hotels"},
+    "OSA": {"name": "大阪", "max_price": 6000, "flight_airport": "KIX", "hotel_query": "Osaka hotels"}
+  },
+  "months_ahead": 3,
+  "min_nights": 4,
+  "max_nights": 5,
+  "weekday_only": true,
+  "adults": 2,
+  "hotel_min_rating": 7,
+  "max_confirmations_per_run": 3
+}
