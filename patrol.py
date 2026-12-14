@@ -12,6 +12,7 @@
 """
 import html
 import json
+import random
 import re
 import os
 import sys
@@ -24,6 +25,7 @@ CONFIG_PATH = os.path.join(HERE, "config.json")
 STATE_PATH = os.path.join(HERE, "state.json")
 REPORT_PATH = os.path.join(HERE, "latest.md")
 HTML_PATH = os.path.join(HERE, "index.html")
+HISTORY_PATH = os.path.join(HERE, "history.json")
 TW_TZ = timezone(timedelta(hours=8))
 WEEKDAYS = "一二三四五六日"
 DEBUG = os.environ.get("PATROL_DEBUG") == "1" or "--debug" in sys.argv
@@ -83,12 +85,14 @@ def not_redeye(cfg, *dts):
 def scan_travelpayouts(cfg, token):
     """回傳所有符合條件的候選（每人來回價）。"""
     candidates = []
+    scan_travelpayouts.calls = scan_travelpayouts.fails = 0
     for origin in cfg["origins"]:
         for dest_code, dest in cfg["destinations"].items():
             months = month_list(cfg["months_ahead"] + 1)
             for i, month in enumerate(months[:-1]):
               # 沒給 return_at 會被當單程，所以回程月份也要查（含跨月）
               for ret_month in (month, months[i + 1]):
+                scan_travelpayouts.calls += 1
                 try:
                     res = http_get_json(
                         "https://api.travelpayouts.com/aviasales/v3/prices_for_dates",
@@ -106,6 +110,7 @@ def scan_travelpayouts(cfg, token):
                         headers={"X-Access-Token": token},
                     )
                 except Exception as e:  # 單一航線失敗不影響其他
+                    scan_travelpayouts.fails += 1
                     print(f"[警告] Travelpayouts {origin}-{dest_code} {month} 失敗：{e}")
                     continue
                 data = res.get("data") or []
@@ -322,7 +327,7 @@ def write_report(cfg, best_all, messages, month_table):
         fp.write("\n".join(lines) + "\n")
 
 
-def write_html(cfg, best_all, messages, month_table):
+def write_html(cfg, best_all, messages, month_table, hist=None):
     esc = html.escape
     now = datetime.now(TW_TZ).strftime("%Y/%m/%d %H:%M")
     origin_name = ORIGIN_NAME
@@ -342,7 +347,8 @@ def write_html(cfg, best_all, messages, month_table):
   <div class="meta"><b>去</b>{esc(fmt_date(c['dep']))} {esc(c['dep_time'])} 起飛</div>
   <div class="meta"><b>回</b>{esc(fmt_date(c['ret']))} {esc(c['ret_time'])} 起飛・{c['nights']} 晚</div>
   <div class="meta">{esc(c['airline'])}・票價 {c['fare']:,}{esc(bag)}</div>
-  <div class="meta">門檻 {c['max_price']:,}</div>
+  <div class="meta">門檻 {c['max_price']:,}{'・Google 即時' if c.get('live') else ''}</div>
+  {sparkline(series(hist or {}, c['origin'] + '-' + c['dest']), c['max_price'])}
   <div class="link">{link}</div>
 </div>""")
     if not cards:
@@ -411,6 +417,11 @@ td.low{{color:var(--ok);font-weight:700}}td.low::before{{content:"✿ ";font-wei
 pre a{{color:var(--deep);background:#f1e4d6;border-radius:999px;padding:1px 10px;text-decoration:none;font-size:.78rem}}
 pre{{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;white-space:pre-wrap;word-break:break-all;font-family:inherit;font-size:.85rem;line-height:1.7}}
 .empty{{color:var(--mut);text-align:center;padding:18px;background:var(--paper);border-radius:18px;border:1.5px dashed var(--line)}}
+.spark{{width:100%;height:44px;margin-top:8px;display:block}}
+.spark .ln{{fill:none;stroke:var(--deep);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}}
+.spark .thr{{stroke:var(--tea);stroke-width:1;stroke-dasharray:3 3}}
+.spark .dot{{fill:var(--deep);stroke:var(--paper);stroke-width:2}}
+.spark-cap,.spark-empty{{color:var(--mut);font-size:.7rem;margin-top:2px}}
 footer{{text-align:center;color:var(--tea);font-size:.75rem;margin-top:40px}}
 </style></head><body><main>
 <header>
@@ -432,11 +443,247 @@ footer{{text-align:center;color:var(--tea);font-size:.75rem;margin-top:40px}}
         fp.write(page)
 
 
+def tw_today():
+    return datetime.now(TW_TZ).date()
+
+
+def sample_live(cfg, key, candidates, state, n):
+    """用閒置的 SerpApi 額度直接查 Google 即時價，補 Travelpayouts 快取漏掉的日期。
+    航線輪流查；日期挑該航線目前最便宜的月份（沒有資料就隨機月份）裡的隨機平日組合。"""
+    routes = [(o, d) for o in cfg["origins"] for d in cfg["destinations"]]
+    idx = state.get("_sample_idx", 0)
+    out, used = [], 0
+    start = tw_today() + timedelta(days=7)
+    for _ in range(n):
+        o, d = routes[idx % len(routes)]
+        idx += 1
+        mine = [c for c in candidates if c["origin"] == o and c["dest"] == d]
+        if mine:
+            month = min(mine, key=lambda c: c["price"])["dep"].strftime("%Y-%m")
+        else:
+            month = random.choice(month_list(cfg["months_ahead"])[1:])
+        y, m = map(int, month.split("-"))
+        combos = []
+        for day in range(1, 32):
+            try:
+                dd = date(y, m, day)
+            except ValueError:
+                break
+            if dd < start:
+                continue
+            for nights in range(cfg["min_nights"], cfg["max_nights"] + 1):
+                rr = dd + timedelta(days=nights)
+                if cfg["weekday_only"] and (dd.weekday() >= 5 or rr.weekday() >= 5):
+                    continue
+                combos.append((dd, rr, nights))
+        if not combos:
+            continue
+        dep, ret, nights = random.choice(combos)
+        dest = cfg["destinations"][d]
+        used += 1
+        try:
+            f = serpapi_flight({"origin": o, "dest": d, "dep": dep, "ret": ret}, cfg, key)
+        except Exception as e:
+            print(f"[警告] SerpApi 抽查 {o}-{d} 失敗：{e}")
+            continue
+        print(f"[抽查] {o}-{d} {dep}~{ret}：{f['price'] if f else '無直飛'}")
+        if not f:
+            continue
+        out.append({
+            "origin": o, "dest": d, "dest_name": dest["name"], "dep": dep, "ret": ret,
+            "dep_time": f.get("dep_time") or "", "ret_time": "白天", "nights": nights,
+            "fare": f["fare"], "bag": f["bag"], "price": f["price"], "max_price": dest["max_price"],
+            "airline": f["airline"], "link": f["url"], "live": True,
+        })
+    state["_sample_idx"] = idx
+    return out, used
+
+
+def update_history(best_all):
+    hist = load_json(HISTORY_PATH, {})
+    today = tw_today().isoformat()
+    day = hist.setdefault(today, {})
+    for c in best_all:
+        key = f"{c['origin']}-{c['dest']}"
+        day[key] = min(day.get(key, 10**9), c["price"])
+    cutoff = (tw_today() - timedelta(days=120)).isoformat()
+    return {k: v for k, v in sorted(hist.items()) if k >= cutoff}
+
+
+def recent_low(hist, key, days=30):
+    """過去 N 天（不含今天）的最低價與有資料的天數。"""
+    today = tw_today()
+    vals = [v[key] for d, v in hist.items()
+            if key in v and (today - timedelta(days=days)).isoformat() <= d < today.isoformat()]
+    return (min(vals) if vals else None), len(vals)
+
+
+def series(hist, key, days=30):
+    today = tw_today()
+    return [(d, v[key]) for d, v in sorted(hist.items())
+            if key in v and d >= (today - timedelta(days=days)).isoformat()]
+
+
+def sparkline(points, threshold):
+    """單一序列走勢小圖：2px 線、末點加圓點、門檻虛線，滑過點可看數值。"""
+    if len(points) < 2:
+        return '<div class="spark-empty">走勢累積中…</div>'
+    w, h, pad = 220, 44, 6
+    vals = [p[1] for p in points] + [threshold]
+    lo, hi = min(vals), max(vals)
+    rng = (hi - lo) or 1
+    def xy(i, v):
+        return pad + i * (w - 2 * pad) / (len(points) - 1), h - pad - (v - lo) * (h - 2 * pad) / rng
+    pts = [xy(i, v) for i, (_, v) in enumerate(points)]
+    poly = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    ty = xy(0, threshold)[1]
+    hits = "".join(
+        f'<circle cx="{x:.1f}" cy="{y:.1f}" r="7" fill="transparent"><title>{d[5:].replace("-", "/")}  NT${v:,}</title></circle>'
+        for (x, y), (d, v) in zip(pts, points))
+    lx, ly = pts[-1]
+    low = min(p[1] for p in points)
+    return (f'<svg class="spark" viewBox="0 0 {w} {h}" role="img" aria-label="近 30 天最低價走勢，最低 NT${low:,}">'
+            f'<line x1="{pad}" x2="{w - pad}" y1="{ty:.1f}" y2="{ty:.1f}" class="thr"/>'
+            f'<polyline points="{poly}" class="ln"/>'
+            f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="4" class="dot"/>{hits}</svg>'
+            f'<div class="spark-cap">近 30 天最低 NT${low:,}・虛線為門檻</div>')
+
+
+def weekly_summary(cfg, hist, budget):
+    today = tw_today()
+    lines = ["🗓 每週機票摘要（近 7 天各航線最低價，每人來回含行李）", ""]
+    rows = []
+    for o in cfg["origins"]:
+        for d, dest in cfg["destinations"].items():
+            key = f"{o}-{d}"
+            low, n = recent_low(hist, key, 7)
+            today_v = (hist.get(today.isoformat()) or {}).get(key)
+            vals = [v for v in (low, today_v) if v]
+            if not vals:
+                continue
+            v = min(vals)
+            gap = v - dest["max_price"]
+            mark = "✅ 已低於門檻" if gap <= 0 else f"差 {gap:,}"
+            rows.append((gap, f"{ORIGIN_NAME.get(o, o)}→{dest['name']}：NT${v:,}（{mark}）"))
+    lines += [r for _, r in sorted(rows)] or ["本週沒有符合條件的資料"]
+    lines += ["", f"SerpApi 本月已用 {budget['used']} 次", "巡邏員運作正常 ✿"]
+    return "\n".join(lines)
+
+
 def load_json(path, default):
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     return default
+
+
+def run(cfg, dry):
+    state = load_json(STATE_PATH, {})
+    tp_token = os.environ["TRAVELPAYOUTS_TOKEN"]
+    serp_key = os.environ.get("SERPAPI_KEY", "")
+    today = tw_today().isoformat()
+    this_month = today[:7]
+    budget = state.get("_serpapi") or {}
+    if budget.get("month") != this_month:
+        budget = {"month": this_month, "used": 0}
+    limit = cfg.get("serpapi_monthly_limit", 240)
+    alerts = []
+
+    candidates = scan_travelpayouts(cfg, tp_token)
+    if scan_travelpayouts.calls and scan_travelpayouts.fails == scan_travelpayouts.calls:
+        alerts.append("Travelpayouts 全部查詢失敗，可能是 token 失效或服務異常")
+
+    # 3. 閒置額度抽查 Google 即時價（保留 1/3 額度給確認與住宿）
+    n = cfg.get("serpapi_samples_per_run", 1)
+    if serp_key and budget["used"] + n <= limit * 2 // 3:
+        live, used = sample_live(cfg, serp_key, candidates, state, n)
+        budget["used"] += used
+        candidates += live
+
+    best_all = pick_best_per_route(candidates)
+    hist = update_history(best_all)
+
+    # 低於門檻，或比近 30 天最低再便宜 10% 以上（創新低）
+    eligible = []
+    for c in best_all:
+        key = f"{c['origin']}-{c['dest']}"
+        low, ndays = recent_low(hist, key, 30)
+        if c["price"] <= c["max_price"]:
+            eligible.append((c, "threshold", low))
+        elif low and ndays >= cfg.get("new_low_min_days", 7) and c["price"] <= low * (1 - cfg.get("new_low_drop", 0.1)):
+            eligible.append((c, "low", low))
+    print(f"通過日期與時段條件 {len(candidates)} 筆，可通知航線 {len(eligible)} 條")
+
+    messages = []
+    confirmed = 0
+    for c, reason, low in eligible:
+        key = f"{c['origin']}-{c['dest']}" + ("" if reason == "threshold" else "-low")
+        last = state.get(key)
+        # 已經通知（或確認過已漲價）且還沒變更便宜就跳過，14 天後重新檢查
+        if last and c["price"] >= last["price"] and last.get("date", "") >= (tw_today() - timedelta(days=14)).isoformat():
+            continue
+        limit_price = c["max_price"] if reason == "threshold" else int(low * (1 - cfg.get("new_low_drop", 0.1)))
+        flight = hotel = None
+        if c.get("live"):
+            flight = {k: c[k] for k in ("fare", "bag", "price", "airline", "dep_time")}
+            flight["url"] = c["link"]
+        if serp_key and confirmed < cfg["max_confirmations_per_run"] and budget["used"] + 2 <= limit:
+            confirmed += 1
+            if not flight:
+                budget["used"] += 1
+                try:
+                    flight = serpapi_flight(c, cfg, serp_key)
+                except Exception as e:
+                    print(f"[警告] SerpApi 機票 {key} 失敗：{e}")
+                # 即時價已超過標準就不通知（快取價過期），記下來避免重複查
+                if flight and flight["price"] > limit_price:
+                    print(f"{key} 即時價 {flight['price']} 已超過 {limit_price}，略過")
+                    state[key] = {"price": c["price"], "date": today, "stale": True}
+                    continue
+            budget["used"] += 1
+            try:
+                hotel = serpapi_hotel(c, cfg, serp_key)
+            except Exception as e:
+                print(f"[警告] SerpApi 飯店 {key} 失敗：{e}")
+        text, pp = build_message(c, flight, hotel, cfg["adults"], cfg)
+        if reason == "low":
+            drop = round((1 - pp / low) * 100)
+            text = f"📉 創新低！比近 30 天最低 NT${low:,} 再便宜 {drop}%\n" + text
+        messages.append(text)
+        state[key] = {"price": min(pp, c["price"]), "date": today}
+    state["_serpapi"] = budget
+    print(f"SerpApi 本月已用約 {budget['used']} / {limit} 次")
+
+    # 1. 每週日晚上摘要
+    now = datetime.now(TW_TZ)
+    weekly = None
+    if now.weekday() == 6 and now.hour >= 18 and state.get("_weekly") != today:
+        weekly = weekly_summary(cfg, hist, budget)
+        state["_weekly"] = today
+
+    if dry:
+        print("\n\n".join(messages) or "今天沒有新的便宜機票")
+        if weekly:
+            print(weekly)
+        print("警報：", alerts)
+        return
+    month_table = monthly_lows(candidates)
+    write_report(cfg, best_all, messages, month_table)
+    write_html(cfg, best_all, messages, month_table, hist)
+    with open(HISTORY_PATH, "w", encoding="utf-8") as f:
+        json.dump(hist, f, ensure_ascii=False, indent=1)
+    with open(STATE_PATH, "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False, indent=2)
+    if alerts:
+        send_telegram("⚠️ 機票巡邏員警報\n" + "\n".join(alerts))
+    if messages:
+        body = "🔔 便宜機票巡邏報告\n\n" + "\n\n".join(messages)
+        print(body)
+        send_telegram(body)
+    else:
+        print("今天沒有新的便宜機票")
+    if weekly:
+        send_telegram(weekly)
 
 
 def main():
@@ -445,70 +692,16 @@ def main():
         send_telegram("✅ 機票巡邏員測試成功！之後有便宜機票會在這裡通知你。")
         print("測試訊息已送出")
         return
-    dry = "--dry-run" in args
-
     cfg = load_json(CONFIG_PATH, None)
-    state = load_json(STATE_PATH, {})
-    tp_token = os.environ["TRAVELPAYOUTS_TOKEN"]
-    serp_key = os.environ.get("SERPAPI_KEY", "")
-
-    candidates = scan_travelpayouts(cfg, tp_token)
-    best_all = pick_best_per_route(candidates)
-    best = [c for c in best_all if c["price"] <= c["max_price"]]
-    print(f"通過日期與時段條件 {len(candidates)} 筆，低於門檻航線 {len(best)} 條")
-
-    messages = []
-    confirmed = 0
-    today = date.today().isoformat()
-    this_month = today[:7]
-    budget = state.get("_serpapi") or {}
-    if budget.get("month") != this_month:
-        budget = {"month": this_month, "used": 0}
-    limit = cfg.get("serpapi_monthly_limit", 240)
-    for c in best:
-        key = f"{c['origin']}-{c['dest']}"
-        last = state.get(key)
-        # 已經通知（或確認過已漲價）且還沒變更便宜就跳過，14 天後重新檢查
-        if last and c["price"] >= last["price"] and last.get("date", "") >= (date.today() - timedelta(days=14)).isoformat():
-            continue
-        flight = hotel = None
-        if serp_key and confirmed < cfg["max_confirmations_per_run"] and budget["used"] + 2 <= limit:
-            confirmed += 1
-            budget["used"] += 2
-            try:
-                flight = serpapi_flight(c, cfg, serp_key)
-            except Exception as e:
-                print(f"[警告] SerpApi 機票 {key} 失敗：{e}")
-            # 即時價已超過門檻就不通知（快取價過期），記下來避免重複查
-            if flight and flight["price"] > c["max_price"]:
-                print(f"{key} 即時價 {flight['price']} 已超過門檻，略過")
-                state[key] = {"price": c["price"], "date": today, "stale": True}
-                budget["used"] -= 1  # 沒查飯店
-                continue
-            try:
-                hotel = serpapi_hotel(c, cfg, serp_key)
-            except Exception as e:
-                print(f"[警告] SerpApi 飯店 {key} 失敗：{e}")
-        text, pp = build_message(c, flight, hotel, cfg["adults"], cfg)
-        messages.append(text)
-        state[key] = {"price": min(pp, c["price"]), "date": today}
-    state["_serpapi"] = budget
-    print(f"SerpApi 本月已用約 {budget['used']} / {limit} 次")
-
-    if dry:
-        print("\n\n".join(messages) or "今天沒有新的便宜機票")
-        return
-    month_table = monthly_lows(candidates)
-    write_report(cfg, best_all, messages, month_table)
-    write_html(cfg, best_all, messages, month_table)
-    with open(STATE_PATH, "w", encoding="utf-8") as f:
-        json.dump(state, f, ensure_ascii=False, indent=2)
-    if not messages:
-        print("今天沒有新的便宜機票")
-        return
-    body = "🔔 便宜機票巡邏報告\n\n" + "\n\n".join(messages)
-    print(body)
-    send_telegram(body)
+    try:
+        run(cfg, "--dry-run" in args)
+    except Exception as e:
+        # 2. 出錯警報
+        try:
+            send_telegram(f"⚠️ 機票巡邏員執行失敗\n{type(e).__name__}: {e}\n請到 GitHub Actions 查看紀錄")
+        except Exception:
+            pass
+        raise
 
 
 if __name__ == "__main__":

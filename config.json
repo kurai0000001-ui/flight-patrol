@@ -84,5 +84,8 @@
   "adults": 2,
   "hotel_min_rating": 7,
   "max_confirmations_per_run": 2,
-  "serpapi_monthly_limit": 240
+  "serpapi_monthly_limit": 240,
+  "serpapi_samples_per_run": 1,
+  "new_low_drop": 0.1,
+  "new_low_min_days": 7
 }
