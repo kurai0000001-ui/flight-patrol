@@ -327,46 +327,107 @@ def write_report(cfg, best_all, messages, month_table):
         fp.write("\n".join(lines) + "\n")
 
 
+COUNTRIES = [
+    ("JP", "🇯🇵", "日本", "にほん", ["FUK", "OKA", "OSA", "TYO"]),
+    ("KR", "🇰🇷", "韓國", "한국", ["PUS", "SEL"]),
+]
+LOCAL_NAME = {"FUK": "ふくおか", "OKA": "おきなわ", "OSA": "おおさか", "TYO": "とうきょう", "PUS": "부산", "SEL": "서울"}
+
+
 def write_html(cfg, best_all, messages, month_table, hist=None):
     esc = html.escape
+    hist = hist or {}
     now = datetime.now(TW_TZ).strftime("%Y/%m/%d %H:%M")
-    origin_name = ORIGIN_NAME
-    cards = []
-    for c in sorted(best_all, key=lambda c: c["price"] - c["max_price"]):
+    by_route = {(c["origin"], c["dest"]): c for c in best_all}
+
+    def link_btns(c):
+        out = f'<a href="{esc(c["link"])}" target="_blank" rel="noopener">看票</a>' if c["link"] else ""
+        return out + f'<a href="{esc(trip_link(c, cfg))}" target="_blank" rel="noopener">Trip.com</a>'
+
+    def origin_row(o, c):
+        name = ORIGIN_NAME.get(o, o)
+        if not c:
+            return f'<div class="row none"><div class="from">{esc(name)}出發</div><div class="nodata">目前沒有符合條件的票</div></div>'
         ok = c["price"] <= c["max_price"]
-        diff = c["price"] - c["max_price"]
-        status = "低於門檻" if ok else f"差 NT${diff:,}"
+        gap = c["price"] - c["max_price"]
+        tag = '<span class="tag good">✿ 低於門檻</span>' if ok else f'<span class="tag">差 {gap:,}</span>'
         bag = f"＋行李 {c['bag']:,}" if c["bag"] else "含託運"
-        link = (f'<a href="{esc(c["link"])}" target="_blank" rel="noopener">看票 →</a>' if c["link"] else "") + \
-               f'<a href="{esc(trip_link(c, cfg))}" target="_blank" rel="noopener">Trip.com 比價 →</a>'
-        flag = "🇰🇷" if c["dest"] in ("PUS", "SEL") else "🇯🇵"
-        cards.append(f"""<div class="card{' ok' if ok else ''}">
-  <div class="top"><span class="route">{flag} {esc(origin_name.get(c['origin'], c['origin']))} <i>✈</i> {esc(c['dest_name'])}</span><span class="tag">{'✿ ' if ok else ''}{esc(status)}</span></div>
+        live = '<span class="live">Google 即時</span>' if c.get("live") else ""
+        return f"""<div class="row{' ok' if ok else ''}">
+  <div class="rtop"><div class="from">{esc(name)}出發</div>{tag}</div>
   <div class="price">NT${c['price']:,}<small>每人來回・含行李</small></div>
-  <div class="dash"></div>
-  <div class="meta"><b>去</b>{esc(fmt_date(c['dep']))} {esc(c['dep_time'])} 起飛</div>
-  <div class="meta"><b>回</b>{esc(fmt_date(c['ret']))} {esc(c['ret_time'])} 起飛・{c['nights']} 晚</div>
-  <div class="meta">{esc(c['airline'])}・票價 {c['fare']:,}{esc(bag)}</div>
-  <div class="meta">門檻 {c['max_price']:,}{'・Google 即時' if c.get('live') else ''}</div>
-  {sparkline(series(hist or {}, c['origin'] + '-' + c['dest']), c['max_price'])}
-  <div class="link">{link}</div>
-</div>""")
-    if not cards:
-        cards.append('<p class="empty">今天沒有符合條件的航班資料。</p>')
+  <div class="when"><b>去</b>{esc(fmt_date(c['dep']))} {esc(c['dep_time'])}<b>回</b>{esc(fmt_date(c['ret']))} {esc(c['ret_time'])}<span>{c['nights']} 晚</span></div>
+  <div class="meta">{esc(c['airline'])}・票價 {c['fare']:,}{esc(bag)} {live}</div>
+  {sparkline(series(hist, o + '-' + c['dest']), c['max_price'])}
+  <div class="btns">{link_btns(c)}</div>
+</div>"""
+
+    # 今日最划算：離門檻最近（或最低於門檻）的一筆
+    hero = ""
+    if best_all:
+        h = min(best_all, key=lambda c: c["price"] - c["max_price"])
+        ok = h["price"] <= h["max_price"]
+        flag = "🇰🇷" if h["dest"] in ("PUS", "SEL") else "🇯🇵"
+        note = "已低於門檻，快去看看！" if ok else f"離門檻還差 NT${h['price'] - h['max_price']:,}"
+        hero = f"""<section class="hero{' ok' if ok else ''}">
+  <div class="hl">今日最划算 <small>きょうのおすすめ</small></div>
+  <div class="hroute">{flag} {esc(ORIGIN_NAME.get(h['origin'], h['origin']))} ✈ {esc(h['dest_name'])}</div>
+  <div class="hprice">NT${h['price']:,}<small>/ 每人來回含行李</small></div>
+  <div class="hmeta">{esc(fmt_date(h['dep']))} ~ {esc(fmt_date(h['ret']))}・{h['nights']} 晚・{esc(h['airline'])}・{esc(note)}</div>
+  <div class="btns">{link_btns(h)}</div>
+</section>"""
+    n_ok = sum(1 for c in best_all if c["price"] <= c["max_price"])
+    stats = f"""<div class="stats">
+  <div><b>{len(best_all)}</b><span>有資料航線</span></div>
+  <div><b>{n_ok}</b><span>低於門檻</span></div>
+  <div><b>{len(messages)}</b><span>今日通知</span></div>
+</div>"""
+
+    sections = []
+    nav = []
+    for code, flag, cname, local, dests in COUNTRIES:
+        dests = [d for d in dests if d in cfg["destinations"]]
+        cards = []
+        for d in dests:
+            dest = cfg["destinations"][d]
+            rows = [by_route.get((o, d)) for o in cfg["origins"]]
+            lows = [c["price"] for c in rows if c]
+            low_txt = f"最低 NT${min(lows):,}" if lows else "尚無資料"
+            cards.append(f"""<article class="city">
+  <header><div><span class="cname">{esc(dest['name'])}</span><span class="local">{esc(LOCAL_NAME.get(d, ''))}</span></div>
+  <div class="cside"><span class="clow">{low_txt}</span><span class="cthr">門檻 {dest['max_price']:,}</span></div></header>
+  {''.join(origin_row(o, by_route.get((o, d))) for o in cfg['origins'])}
+</article>""")
+        sections.append(f"""<section id="{code}" class="country {code.lower()}">
+  <h2><span class="flag">{flag}</span>{cname}<small>{local}</small></h2>
+  <div class="cities">{''.join(cards)}</div>
+</section>""")
+        nav.append(f'<a href="#{code}">{flag} {cname}</a>')
+
+    # 月份表：依國家分組
     mt = month_table
     mrows = []
-    for route, row in sorted(mt["rows"].items()):
-        low = min(row.values())
-        tds = "".join(
-            f'<td class="{"low" if row.get(m) == low else ""}">{row[m]:,}</td>' if m in row else "<td>–</td>"
-            for m in mt["months"])
-        mrows.append(f"<tr><th>{esc(route)}</th>{tds}</tr>")
+    for code, flag, cname, local, dests in COUNTRIES:
+        names = {cfg["destinations"][d]["name"] for d in dests if d in cfg["destinations"]}
+        group = [(r, row) for r, row in sorted(mt["rows"].items()) if r.split("→")[-1] in names]
+        if not group:
+            continue
+        mrows.append(f'<tr class="grp"><th colspan="{len(mt["months"]) + 1}">{flag} {cname}</th></tr>')
+        for route, row in group:
+            low = min(row.values())
+            tds = "".join(
+                f'<td class="{"low" if row.get(m) == low else ""}">{row[m]:,}</td>' if m in row else "<td>–</td>"
+                for m in mt["months"])
+            mrows.append(f"<tr><th>{esc(route)}</th>{tds}</tr>")
     month_html = (f"""<div class="tbl"><table><thead><tr><th>航線</th>{"".join(f"<th>{esc(month_label(m))}</th>" for m in mt["months"])}</tr></thead>
-<tbody>{"".join(mrows)}</tbody></table></div><div class="sub" style="margin-top:8px">✿ 為該航線最便宜的出發月份。資料只含已有人搜尋過的日期，空白不代表沒有航班。</div>"""
+<tbody>{"".join(mrows)}</tbody></table></div><div class="note">✿ 為該航線最便宜的出發月份。資料只含已有人搜尋過的日期，空白不代表沒有航班。</div>"""
                   if mrows else '<p class="empty">尚無資料。</p>')
+
     def linkify(m):
-        return re.sub(r"(https?://[^\s<]+)", lambda x: f'<a href="{x.group(1)}" target="_blank" rel="noopener">開啟連結 →</a>', esc(m))
-    notes = "".join(f"<pre>{linkify(m)}</pre>" for m in messages) or '<p class="empty">今天沒有新通知。</p>'
+        return re.sub(r"(https?://[^\s<]+)", lambda x: f'<a href="{x.group(1)}" target="_blank" rel="noopener">開啟連結</a>', esc(m))
+    notes = "".join(f'<div class="msg">{linkify(m)}</div>' for m in messages) or '<p class="empty">今天沒有新通知。</p>'
+    nav += ['<a href="#months">📅 月份</a>', '<a href="#notes">🔔 通知</a>']
+
     page = f"""<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -374,69 +435,88 @@ def write_html(cfg, best_all, messages, month_table, hist=None):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{{--bg:#f3ebe1;--paper:#fffaf3;--fg:#5b4636;--mut:#9c8574;--line:#e6d6c4;--tea:#c9a582;--deep:#8b6a4f;--ok:#7c9a6b;--okbg:#eef3e6;--pink:#e8b4a8}}
-*{{box-sizing:border-box}}
+:root{{--bg:#f3ebe1;--paper:#fffaf3;--fg:#5b4636;--mut:#9c8574;--line:#e6d6c4;--tea:#c9a582;--deep:#8b6a4f;--soft:#f1e4d6;
+  --ok:#6f8f5e;--okbg:#eaf1e1;--jp:#d99a8f;--jpbg:#f8e8e2;--kr:#8fa3b8;--krbg:#e6edf3}}
+*{{box-sizing:border-box}}html{{scroll-behavior:smooth}}
 body{{margin:0;font-family:"Huninn","Noto Sans TC","PingFang TC",system-ui,sans-serif;background:var(--bg);color:var(--fg);
   background-image:radial-gradient(var(--line) 1.2px,transparent 1.2px);background-size:22px 22px}}
-main{{max-width:880px;margin:0 auto;padding:36px 18px 56px}}
-header{{text-align:center;margin-bottom:28px}}
-.jp{{letter-spacing:.3em;color:var(--tea);font-size:.78rem}}
-h1{{font-size:1.6rem;margin:6px 0 10px;color:var(--deep);font-weight:700}}
-h1 .cloud{{display:inline-block;animation:float 3s ease-in-out infinite}}
+main{{max-width:1000px;margin:0 auto;padding:32px 18px 56px}}
+.top{{text-align:center}}
+.jpt{{letter-spacing:.3em;color:var(--tea);font-size:.75rem}}
+h1{{font-size:1.65rem;margin:6px 0 6px;color:var(--deep)}}
+h1 .f{{display:inline-block;animation:float 3s ease-in-out infinite}}
 @keyframes float{{50%{{transform:translateY(-4px)}}}}
-.sub{{color:var(--mut);font-size:.82rem;line-height:1.8}}
-.pill{{display:inline-block;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 14px;margin:2px;font-size:.78rem;color:var(--deep)}}
-h2{{font-size:1.05rem;color:var(--deep);margin:36px 0 14px;display:flex;align-items:center;gap:10px}}
-h2::before{{content:"";width:8px;height:8px;border-radius:50%;background:var(--pink);box-shadow:14px 0 0 var(--tea)}}
-h2 span{{margin-left:16px}}
-h2 small{{color:var(--tea);font-weight:400;font-size:.72rem;letter-spacing:.15em}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}}
-.card{{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:0 3px 0 var(--line);transition:transform .15s}}
-.card:hover{{transform:translateY(-2px)}}
-.card.ok{{border-color:var(--ok);box-shadow:0 3px 0 var(--ok)}}
-.top{{display:flex;justify-content:space-between;align-items:center;gap:8px}}
-.route{{font-weight:700}}.route i{{font-style:normal;color:var(--tea);font-size:.85em}}
-.tag{{font-size:.72rem;padding:3px 10px;border-radius:999px;background:#f1e4d6;color:var(--mut);white-space:nowrap}}
-.ok .tag{{background:var(--okbg);color:var(--ok)}}
-.price{{font-size:1.55rem;font-weight:700;margin:10px 0 2px;color:var(--deep);font-variant-numeric:tabular-nums}}
-.price small{{display:block;font-size:.7rem;font-weight:400;color:var(--mut)}}
-.dash{{border-top:2px dashed var(--line);margin:10px -18px;position:relative}}
-.dash::before,.dash::after{{content:"";position:absolute;top:-8px;width:14px;height:14px;border-radius:50%;background:var(--bg)}}
-.dash::before{{left:-8px}}.dash::after{{right:-8px}}
-.meta{{color:var(--mut);font-size:.8rem;line-height:1.8}}
-.meta b{{display:inline-block;background:var(--tea);color:#fff;border-radius:6px;font-size:.68rem;padding:0 5px;margin-right:4px;font-weight:400}}
-.link{{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}}
-.link a{{font-size:.76rem;color:var(--deep);text-decoration:none;background:#f1e4d6;border-radius:999px;padding:4px 12px}}
-.link a:hover{{background:var(--tea);color:#fff}}
-.tbl{{overflow-x:auto;background:var(--paper);border:1.5px solid var(--line);border-radius:18px}}
-table{{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeric:tabular-nums}}
-th,td{{padding:9px 12px;border-bottom:1px dashed var(--line);text-align:right;white-space:nowrap}}
-tr:last-child th,tr:last-child td{{border-bottom:0}}
-th:first-child{{text-align:left;color:var(--fg)}}thead th{{color:var(--mut);font-weight:400}}
-td.low{{color:var(--ok);font-weight:700}}td.low::before{{content:"✿ ";font-weight:400}}
-pre a{{color:var(--deep);background:#f1e4d6;border-radius:999px;padding:1px 10px;text-decoration:none;font-size:.78rem}}
-pre{{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;white-space:pre-wrap;word-break:break-all;font-family:inherit;font-size:.85rem;line-height:1.7}}
-.empty{{color:var(--mut);text-align:center;padding:18px;background:var(--paper);border-radius:18px;border:1.5px dashed var(--line)}}
-.spark{{width:100%;height:44px;margin-top:8px;display:block}}
+.sub{{color:var(--mut);font-size:.8rem}}
+.pills{{margin-top:10px}}.pill{{display:inline-block;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px 12px;margin:2px;font-size:.74rem;color:var(--deep)}}
+nav{{position:sticky;top:0;z-index:5;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:10px 0;margin:18px -18px 0;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px)}}
+nav a{{text-decoration:none;color:var(--deep);background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:5px 14px;font-size:.82rem}}
+nav a:hover{{border-color:var(--tea)}}
+.overview{{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-top:18px}}
+.hero{{background:var(--paper);border:1.5px solid var(--line);border-radius:22px;padding:18px 22px;box-shadow:0 4px 0 var(--line)}}
+.hero.ok{{border-color:var(--ok);box-shadow:0 4px 0 var(--ok)}}
+.hl{{font-size:.8rem;color:var(--mut)}}.hl small{{color:var(--tea);letter-spacing:.15em;margin-left:6px}}
+.hroute{{font-weight:700;font-size:1.1rem;margin-top:6px}}
+.hprice{{font-size:2rem;font-weight:700;color:var(--deep);font-variant-numeric:tabular-nums}}.hprice small{{font-size:.75rem;color:var(--mut);font-weight:400;margin-left:6px}}
+.hmeta{{color:var(--mut);font-size:.8rem;margin:2px 0 8px}}
+.stats{{display:grid;grid-template-rows:repeat(3,1fr);gap:10px}}
+.stats div{{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:8px 16px;display:flex;align-items:center;justify-content:space-between}}
+.stats b{{font-size:1.4rem;color:var(--deep)}}.stats span{{color:var(--mut);font-size:.8rem}}
+.country{{margin-top:34px;scroll-margin-top:60px}}
+h2{{display:flex;align-items:baseline;gap:8px;font-size:1.2rem;color:var(--deep);margin:0 0 12px;padding:10px 16px;border-radius:16px}}
+h2 small{{font-size:.75rem;color:var(--mut);font-weight:400;letter-spacing:.15em}}
+.jp h2{{background:var(--jpbg)}}.kr h2{{background:var(--krbg)}}
+.cities{{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:14px}}
+@media (max-width:520px){{.cities{{grid-template-columns:1fr}}.overview{{grid-template-columns:1fr}}.stats{{grid-template-rows:none;grid-template-columns:repeat(3,1fr)}}.stats div{{flex-direction:column}}}}
+.city{{background:var(--paper);border:1.5px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 3px 0 var(--line)}}
+.city header{{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:2px dashed var(--line)}}
+.jp .city header{{border-top:5px solid var(--jp)}}.kr .city header{{border-top:5px solid var(--kr)}}
+.cname{{font-weight:700;font-size:1.15rem}}.local{{color:var(--tea);font-size:.75rem;margin-left:8px;letter-spacing:.1em}}
+.cside{{text-align:right;line-height:1.3}}.clow{{display:block;font-weight:700;color:var(--deep);font-size:.9rem}}.cthr{{font-size:.7rem;color:var(--mut)}}
+.row{{padding:12px 18px;border-bottom:1px dashed var(--line)}}.row:last-child{{border-bottom:0}}
+.row.ok{{background:var(--okbg)}}
+.rtop{{display:flex;justify-content:space-between;align-items:center}}
+.from{{display:inline-block;font-size:.8rem;color:var(--paper);background:var(--tea);border-radius:8px;padding:1px 8px}}
+.tag{{font-size:.72rem;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--mut)}}.tag.good{{background:#fff;color:var(--ok)}}
+.price{{font-size:1.4rem;font-weight:700;color:var(--deep);margin-top:6px;font-variant-numeric:tabular-nums}}.price small{{font-size:.7rem;color:var(--mut);font-weight:400;margin-left:6px}}
+.when{{font-size:.8rem;color:var(--fg);margin-top:2px}}.when b{{background:var(--soft);color:var(--deep);border-radius:6px;font-size:.68rem;padding:0 5px;margin:0 4px 0 0;font-weight:400}}
+.when b+*{{}}.when span{{color:var(--mut);margin-left:6px}}
+.when b:nth-of-type(2){{margin-left:10px}}
+.meta{{color:var(--mut);font-size:.76rem;margin-top:2px}}.live{{background:var(--krbg);color:#5d7186;border-radius:6px;padding:0 6px;font-size:.68rem}}
+.none .nodata{{color:var(--mut);font-size:.8rem;margin-top:6px}}.none .from{{background:var(--line);color:var(--mut)}}
+.btns{{display:flex;gap:6px;margin-top:8px}}
+.btns a{{font-size:.74rem;color:var(--deep);text-decoration:none;background:var(--soft);border-radius:999px;padding:3px 12px}}.btns a:hover{{background:var(--tea);color:#fff}}
+.spark{{width:100%;max-width:300px;height:40px;margin-top:6px;display:block}}
 .spark .ln{{fill:none;stroke:var(--deep);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}}
 .spark .thr{{stroke:var(--tea);stroke-width:1;stroke-dasharray:3 3}}
 .spark .dot{{fill:var(--deep);stroke:var(--paper);stroke-width:2}}
-.spark-cap,.spark-empty{{color:var(--mut);font-size:.7rem;margin-top:2px}}
-footer{{text-align:center;color:var(--tea);font-size:.75rem;margin-top:40px}}
+.spark-cap,.spark-empty{{color:var(--mut);font-size:.68rem;margin-top:2px}}
+.sec{{margin-top:34px;scroll-margin-top:60px}}
+.sec h2{{background:var(--soft)}}
+.tbl{{overflow-x:auto;background:var(--paper);border:1.5px solid var(--line);border-radius:18px}}
+table{{border-collapse:collapse;width:100%;font-size:.8rem;font-variant-numeric:tabular-nums}}
+th,td{{padding:8px 12px;border-bottom:1px dashed var(--line);text-align:right;white-space:nowrap}}
+th:first-child{{text-align:left}}thead th{{color:var(--mut);font-weight:400}}
+tr.grp th{{text-align:left;background:var(--soft);color:var(--deep);font-size:.78rem}}
+td.low{{color:var(--ok);font-weight:700}}td.low::before{{content:"✿ ";font-weight:400}}
+.note{{color:var(--mut);font-size:.74rem;margin-top:8px}}
+.msg{{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:14px 18px;white-space:pre-wrap;word-break:break-all;font-size:.85rem;line-height:1.7;margin-bottom:10px}}
+.msg a{{color:var(--deep);background:var(--soft);border-radius:999px;padding:1px 10px;text-decoration:none;font-size:.76rem}}
+.empty{{color:var(--mut);text-align:center;padding:16px;background:var(--paper);border-radius:18px;border:1.5px dashed var(--line);margin:0}}
+footer{{text-align:center;color:var(--tea);font-size:.74rem;margin-top:40px}}
 </style></head><body><main>
-<header>
-<div class="jp">たびのパトロール</div>
-<h1><span class="cloud">☁️</span> 日韓便宜機票巡邏 <span class="cloud">✈️</span></h1>
+<div class="top">
+<div class="jpt">たびのパトロール</div>
+<h1><span class="f">☁️</span> 日韓便宜機票巡邏 <span class="f">✈️</span></h1>
 <div class="sub">更新時間 {now}（台灣時間）</div>
-<div style="margin-top:10px"><span class="pill">直飛</span><span class="pill">平日去回</span><span class="pill">4~5 晚</span><span class="pill">不搭紅眼</span><span class="pill">含 23kg 行李</span></div>
-</header>
-<h2><span>各航線目前最低價 <small>本日の最安値</small></span></h2>
-<div class="grid">{''.join(cards)}</div>
-<h2><span>各出發月份最低價 <small>月別の最安値</small></span></h2>
-{month_html}
-<h2><span>今天的通知 <small>おしらせ</small></span></h2>
-{notes}
-<footer>價格為每人來回新臺幣，來源為快取資料，訂票前請再確認 ♡</footer>
+<div class="pills"><span class="pill">直飛</span><span class="pill">平日去回</span><span class="pill">4~5 晚</span><span class="pill">不搭紅眼</span><span class="pill">含 23kg 行李</span></div>
+</div>
+<nav>{''.join(nav)}</nav>
+<div class="overview">{hero or '<p class="empty">今天沒有資料。</p>'}{stats}</div>
+{''.join(sections)}
+<section id="months" class="sec"><h2>📅 各出發月份最低價<small>月別の最安値</small></h2>{month_html}</section>
+<section id="notes" class="sec"><h2>🔔 今天的通知<small>おしらせ</small></h2>{notes}</section>
+<footer>價格為每人來回新臺幣，來源為快取資料與 Google 即時抽查，訂票前請再確認 ♡</footer>
 </main></body></html>
 """
     with open(HTML_PATH, "w", encoding="utf-8") as fp:
@@ -542,7 +622,7 @@ def sparkline(points, threshold):
         for (x, y), (d, v) in zip(pts, points))
     lx, ly = pts[-1]
     low = min(p[1] for p in points)
-    return (f'<svg class="spark" viewBox="0 0 {w} {h}" role="img" aria-label="近 30 天最低價走勢，最低 NT${low:,}">'
+    return (f'<svg class="spark" viewBox="0 0 {w} {h}" preserveAspectRatio="xMinYMid meet" role="img" aria-label="近 30 天最低價走勢，最低 NT${low:,}">'
             f'<line x1="{pad}" x2="{w - pad}" y1="{ty:.1f}" y2="{ty:.1f}" class="thr"/>'
             f'<polyline points="{poly}" class="ln"/>'
             f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="4" class="dot"/>{hits}</svg>'
