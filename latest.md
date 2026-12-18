@@ -1,6 +1,6 @@
 # ✈️ 日韓便宜機票巡邏總覽
 
-更新時間：2026/12/18 10:53（台灣時間）
+更新時間：2026/12/18 16:17（台灣時間）
 
 條件：直飛、平日去回、4~5 晚、避開紅眼班機、含 23kg 行李估算。價格為每人來回新臺幣，來源為 Travelpayouts 快取，訂票前請再確認。
 
@@ -18,7 +18,7 @@
 | 桃園 | 釜山 | 3/10(三) 17:40 ~ 3/15(一) 10:50 | BX | 7,606 | 2,400 | **10,006** | 8,000 | — | [看票](https://www.aviasales.com/search/TPE1003PUS15031?t=BX18047004001804712400000140TPEPUS18051078001805113500000155PUSTPE_9323a177fa7668e35fd3e12279f2cf4b_19039&search_date=11122026&expected_price_uuid=01a26590-41fa-8040-6db6-be1d3c943cc9&static_fare_key=TY%7CP1%7CH1%7CL1_1_15%7CCH0%7CR0%7CTBC1&itinerary_key=uixGxVhYaTHXbuzjSoC9vw&expected_price_source=share&expected_price_currency=twd&expected_price=7606) [Trip.com](https://tw.trip.com/flights/showfarefirst?dcity=tpe&acity=pus&ddate=2027-03-10&rdate=2027-03-15&triptype=rt&class=y&quantity=1&nonstoponly=on&locale=zh-TW&curr=TWD) |
 | 桃園 | 大阪 | 5/6(四) 08:55 ~ 5/10(一) 11:15 | IT | 8,118 | 2,400 | **10,518** | 9,000 | — | [看票](https://www.aviasales.com/search/TPE0605OSA10051?t=IT18095937001809606600000155TPEKIX18099477001809954600000175KIXTPE_34a5fbd3e2fd2f6a98b67a88df43dac9_20265&search_date=11122026&expected_price_uuid=01a264a2-10b4-8040-26a3-12ef50646a03&static_fare_key=TY%7CP1%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=p8s7gM5pRCrKLq89ntMWDw&expected_price_source=share&expected_price_currency=twd&expected_price=8118) [Trip.com](https://tw.trip.com/flights/showfarefirst?dcity=tpe&acity=kix&ddate=2027-05-06&rdate=2027-05-10&triptype=rt&class=y&quantity=1&nonstoponly=on&locale=zh-TW&curr=TWD) |
 | 桃園 | 東京 | 4/12(一) 14:25 ~ 4/16(五) 17:20 | SL | 8,163 | 2,400 | **10,563** | 10,000 | — | [看票](https://www.aviasales.com/search/TPE1204TYO16041?t=SL18075399001807554900000190TPENRT18078960001807907100000245NRTTPE_56a639577294f7b1310c55f3b30db48f_20652&search_date=17122026&expected_price_uuid=01a2823b-66ea-8040-23a3-8a9e766ff0f6&static_fare_key=TY%7CP0%7CH1%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=zkorL_jFcy7dDc6D5TxyKg&expected_price_source=share&expected_price_currency=twd&expected_price=8163) [Trip.com](https://tw.trip.com/flights/showfarefirst?dcity=tpe&acity=nrt&ddate=2027-04-12&rdate=2027-04-16&triptype=rt&class=y&quantity=1&nonstoponly=on&locale=zh-TW&curr=TWD) |
-| 桃園 | 首爾 | 1/6(三) 20:00 ~ 1/11(一) 22:55 | TR | 10,150 | 2,400 | **12,550** | 9,000 | — | [看票](https://www.aviasales.com/search/TPE0601SEL11011?t=TR17992656001799278200000150TPEICN17997081001799714100000160ICNTPE_ff2ead606f9b7dab8cb514001f334d4a_25474&search_date=12122026&expected_price_uuid=01a2687c-60c6-8040-68e7-1f99bc5fc6ee&static_fare_key=TY%7CP1%7CH1%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=iyFBS6ZJJqzlP0EfZnFHhQ&expected_price_source=share&expected_price_currency=twd&expected_price=10150) [Trip.com](https://tw.trip.com/flights/showfarefirst?dcity=tpe&acity=icn&ddate=2027-01-06&rdate=2027-01-11&triptype=rt&class=y&quantity=1&nonstoponly=on&locale=zh-TW&curr=TWD) |
+| 桃園 | 首爾 | 1/1(五) 18:10 ~ 1/6(三) 白天 | 酷航 | 9,660 | 2,400 | **12,060** | 9,000 | — | [看票](https://www.google.com/travel/flights?hl=zh-tw&gl=tw&curr=TWD&tfs=CBwQAhokEgoyMDI3LTAxLTAxKABABkgWagcIARIDVFBFcgcIARIDSUNOGiQSCjIwMjctMDEtMDYoAEAGSBZqBwgBEgNJQ05yBwgBEgNUUEVAAUgBcAGYAQE&tfu=EgIIAQ) [Trip.com](https://tw.trip.com/flights/showfarefirst?dcity=tpe&acity=icn&ddate=2027-01-01&rdate=2027-01-06&triptype=rt&class=y&quantity=1&nonstoponly=on&locale=zh-TW&curr=TWD) |
 
 ## 各出發月份最低價（找便宜月份用，★ 為該航線最便宜月份）
 
@@ -29,7 +29,7 @@
 | 桃園→沖繩 | – | – | – | – | – | – | – | ★8,879 |
 | 桃園→福岡 | ★9,323 | – | 11,958 | – | 12,213 | – | – | – |
 | 桃園→釜山 | – | – | – | ★10,006 | – | 10,136 | – | – |
-| 桃園→首爾 | – | ★12,550 | – | – | – | – | – | – |
+| 桃園→首爾 | – | ★12,060 | – | – | – | – | – | – |
 | 高雄→大阪 | ★16,628 | – | – | – | – | – | – | – |
 | 高雄→東京 | 12,781 | ★12,176 | 14,551 | 14,257 | 13,052 | – | – | – |
 | 高雄→沖繩 | ★10,698 | – | – | – | – | – | – | – |
