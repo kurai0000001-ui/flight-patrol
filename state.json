@@ -6,11 +6,12 @@
   },
   "_serpapi": {
     "month": "2026-12",
-    "used": 28
+    "used": 29
   },
-  "_sample_idx": 25,
+  "_sample_idx": 26,
   "TPE-OKA": {
     "price": 7990,
     "date": "2026-12-15"
-  }
+  },
+  "_weekly": "2026-12-20"
 }
