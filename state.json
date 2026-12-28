@@ -6,12 +6,16 @@
   },
   "_serpapi": {
     "month": "2026-12",
-    "used": 60
+    "used": 62
   },
-  "_sample_idx": 56,
+  "_sample_idx": 57,
   "TPE-OKA": {
     "price": 7584,
     "date": "2026-12-25"
   },
-  "_weekly": "2026-12-27"
+  "_weekly": "2026-12-27",
+  "KHH-OKA-low": {
+    "price": 8314,
+    "date": "2026-12-28"
+  }
 }
