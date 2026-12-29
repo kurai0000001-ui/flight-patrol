@@ -1,6 +1,6 @@
 # ✈️ 日韓便宜機票巡邏總覽
 
-更新時間：2026/12/29 09:55（台灣時間）
+更新時間：2026/12/29 12:06（台灣時間）
 
 條件：直飛、平日去回、4~5 晚、避開紅眼班機、含 23kg 行李估算。價格為每人來回新臺幣，來源為 Travelpayouts 快取，訂票前請再確認。
 
@@ -30,11 +30,4 @@
 
 ## 今天的通知
 
-✈️ 桃園 → 沖繩  2/15(一) ~ 2/19(五)  4 晚  
-去程 18:20 起飛，回程 09:45 起飛  
-機票：每人來回 NT$4,814＋行李估 NT$2,400 = NT$7,214（台灣虎航，Google 即時）  
-住宿：Santiago Guesthouse Naha サンチャゴゲストハウス那覇 共 NT$4,242（每人 NT$2,121，評分 3.8）  
-👉 每人合計約 NT$9,335  
-https://www.google.com/travel/flights?hl=zh-tw&gl=tw&curr=TWD&tfs=CBwQAhokEgoyMDI3LTAyLTE1KABABkgWagcIARIDVFBFcgcIARIDT0tBGiQSCjIwMjctMDItMTkoAEAGSBZqBwgBEgNPS0FyBwgBEgNUUEVAAUgBcAGYAQE&tfu=EgIIAQ  
-Trip.com 比價：https://tw.trip.com/flights/showfarefirst?dcity=tpe&acity=oka&ddate=2027-02-15&rdate=2027-02-19&triptype=rt&class=y&quantity=1&nonstoponly=on&locale=zh-TW&curr=TWD
-
+今天沒有新通知。
