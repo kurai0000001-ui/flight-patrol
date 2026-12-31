@@ -191,5 +191,16 @@
   "TPE-SEL": 10392,
   "TPE-PUS": 12765,
   "KHH-OSA": 13792
+ },
+ "2026-12-31": {
+  "TPE-OKA": 7458,
+  "KHH-FUK": 10367,
+  "TPE-SEL": 10396,
+  "TPE-TYO": 10568,
+  "TPE-OSA": 10716,
+  "TPE-FUK": 12161,
+  "KHH-TYO": 12330,
+  "TPE-PUS": 12770,
+  "KHH-OSA": 13778
  }
 }
