@@ -5,10 +5,10 @@
     "stale": true
   },
   "_serpapi": {
-    "month": "2026-12",
-    "used": 79
+    "month": "2027-01",
+    "used": 3
   },
-  "_sample_idx": 70,
+  "_sample_idx": 71,
   "TPE-OKA": {
     "price": 7056,
     "date": "2026-12-29"
@@ -22,5 +22,9 @@
     "price": 10392,
     "date": "2026-12-30",
     "stale": true
+  },
+  "TPE-PUS-low": {
+    "price": 8098,
+    "date": "2027-01-01"
   }
 }
