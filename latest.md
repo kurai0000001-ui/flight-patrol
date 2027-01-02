@@ -1,6 +1,6 @@
 # ✈️ 日韓便宜機票巡邏總覽
 
-更新時間：2027/01/02 09:05（台灣時間）
+更新時間：2027/01/02 10:54（台灣時間）
 
 條件：直飛、平日去回、4~5 晚、避開紅眼班機、含 23kg 行李估算。價格為每人來回新臺幣，來源為 Travelpayouts 快取，訂票前請再確認。
 
@@ -14,14 +14,14 @@
 | 桃園 | 釜山 | 2/19(五) 16:50 ~ 2/23(二) 20:50 | IT | 5,698 | 2,400 | **8,098** | 8,000 | — | [看票](https://www.aviasales.com/search/TPE1902PUS23021?t=IT18030558001803067200000130TPEPUS18034158001803421800000160PUSTPE_11aff0d4bd67464641ef07b34682fdbf_14431&search_date=31122026&expected_price_uuid=01a2ce16-51d3-8031-6858-6e8592a20b8b&static_fare_key=TY%7CP1%7CH1%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=OwlqBQkHZj2mCWNNnUwujA&expected_price_source=share&expected_price_currency=twd&expected_price=5698) [Trip.com](https://tw.trip.com/flights/showfarefirst?dcity=tpe&acity=pus&ddate=2027-02-19&rdate=2027-02-23&triptype=rt&class=y&quantity=1&nonstoponly=on&locale=zh-TW&curr=TWD) |
 | 桃園 | 首爾 | 2/25(四) 20:00 ~ 3/1(一) 08:00 | ZE | 7,996 | 2,400 | **10,396** | 9,000 | — | [看票](https://www.aviasales.com/search/TPE2502SEL01031?t=ZE18035856001803598200000150TPEICN18038880001803894300000165ICNTPE_be6093fc07c1465ad147cdf90ff41943_19835&search_date=30122026&expected_price_uuid=01a2c514-5c3c-8031-6570-ddb92fb3a05d&static_fare_key=TY%7CP0%7CH1%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=gf8PECy_z4n8EXdrIHL0Xg&expected_price_source=share&expected_price_currency=twd&expected_price=7996) [Trip.com](https://tw.trip.com/flights/showfarefirst?dcity=tpe&acity=icn&ddate=2027-02-25&rdate=2027-03-01&triptype=rt&class=y&quantity=1&nonstoponly=on&locale=zh-TW&curr=TWD) |
 | 桃園 | 東京 | 8/27(五) 14:25 ~ 9/1(三) 22:15 | MM | 8,183 | 2,400 | **10,583** | 10,000 | — | [看票](https://www.aviasales.com/search/TPE2708TYO01091?t=MM18193767001819391700000190TPENRT18198369001819846800000225NRTTPE_aa8b53b4ab989580526c207ecc426acd_20724&search_date=01012027&expected_price_uuid=01a2cebc-eaef-8040-626c-5f302206b933&static_fare_key=TY%7CP1%7CH1%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=mq7-_GMMcaZU5vcmJS00MA&expected_price_source=share&expected_price_currency=twd&expected_price=8183) [Trip.com](https://tw.trip.com/flights/showfarefirst?dcity=tpe&acity=nrt&ddate=2027-08-27&rdate=2027-09-01&triptype=rt&class=y&quantity=1&nonstoponly=on&locale=zh-TW&curr=TWD) |
-| 桃園 | 大阪 | 3/8(一) 07:30 ~ 3/12(五) 14:55 | GK | 9,775 | 2,400 | **12,175** | 9,000 | — | [看票](https://www.aviasales.com/search/TPE0803OSA12031?t=GK18044910001804503600000150TPEKIX18048633001804871700000200KIXTPE_48feacc8474b29462c650fafe243fb13_24728&search_date=02012027&expected_price_uuid=01a2d3ea-50fa-8040-60d3-4b14e92df624&static_fare_key=TY%7CP1%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=9gNT36uayjxY4a-9LLm36w&expected_price_source=share&expected_price_currency=twd&expected_price=9775) [Trip.com](https://tw.trip.com/flights/showfarefirst?dcity=tpe&acity=kix&ddate=2027-03-08&rdate=2027-03-12&triptype=rt&class=y&quantity=1&nonstoponly=on&locale=zh-TW&curr=TWD) |
+| 桃園 | 大阪 | 3/26(五) 18:15 ~ 3/31(三) 白天 | 捷星日本航空 | 9,532 | 2,400 | **11,932** | 9,000 | — | [看票](https://www.google.com/travel/flights?hl=zh-tw&gl=tw&curr=TWD&tfs=CBwQAhokEgoyMDI3LTAzLTI2KABABkgWagcIARIDVFBFcgcIARIDS0lYGiQSCjIwMjctMDMtMzEoAEAGSBZqBwgBEgNLSVhyBwgBEgNUUEVAAUgBcAGYAQE&tfu=EgIIAQ) [Trip.com](https://tw.trip.com/flights/showfarefirst?dcity=tpe&acity=kix&ddate=2027-03-26&rdate=2027-03-31&triptype=rt&class=y&quantity=1&nonstoponly=on&locale=zh-TW&curr=TWD) |
 | 桃園 | 福岡 | 1/14(四) 12:00 ~ 1/18(一) 16:20 | AK | 10,064 | 2,400 | **12,464** | 8,000 | — | [看票](https://www.aviasales.com/search/TPE1401FUK18011?t=AK17999280001799940000000140TPEFUK18002892001800295800000170FUKTPE_d48af8b3652f3b171fa344927eecf6a3_24937&search_date=27122026&expected_price_uuid=01a2b787-9592-8040-a1ea-e4455f1a1bb5&static_fare_key=TY%7CP0%7CH1%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=JK2P-vPEkdZEdOxG3WPskA&expected_price_source=share&expected_price_currency=twd&expected_price=10064) [Trip.com](https://tw.trip.com/flights/showfarefirst?dcity=tpe&acity=fuk&ddate=2027-01-14&rdate=2027-01-18&triptype=rt&class=y&quantity=1&nonstoponly=on&locale=zh-TW&curr=TWD) |
 
 ## 各出發月份最低價（找便宜月份用，★ 為該航線最便宜月份）
 
 | 航線 | 27/1月 | 27/2月 | 27/3月 | 27/4月 | 27/7月 | 27/8月 | 27/10月 |
 |---|---|---|---|---|---|---|---|
-| 桃園→大阪 | – | 14,546 | ★12,175 | – | – | – | – |
+| 桃園→大阪 | – | 14,546 | ★11,932 | – | – | – | – |
 | 桃園→東京 | 17,111 | 13,382 | 12,809 | 10,709 | 11,941 | ★10,583 | – |
 | 桃園→沖繩 | – | ★7,458 | – | – | – | – | – |
 | 桃園→福岡 | ★12,464 | – | – | – | – | – | – |
